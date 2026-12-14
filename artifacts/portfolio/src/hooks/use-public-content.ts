@@ -1,0 +1,116 @@
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  fetchPublicContent,
+  fetchPublicProfile,
+  isPublicProject,
+  isPublicService,
+  isPublicSkill,
+  type PublicContentType,
+  type PublicProfile,
+  type PublicProject,
+  type PublicService,
+  type PublicSkill,
+} from "@/lib/public-content-api";
+
+type PublicContentState<T> =
+  | { status: "loading"; items: [] }
+  | { status: "ready"; items: T[] }
+  | { status: "error"; items: []; message: string };
+
+type PublicItem = PublicProject | PublicService | PublicSkill;
+
+const apiBaseUrl = import.meta.env.VITE_API_URL ?? "";
+
+function absoluteMediaUrl(url: string): string {
+  if (!url.startsWith("/") || !apiBaseUrl) return url;
+  return `${apiBaseUrl.replace(/\/+$/, "")}${url}`;
+}
+
+export function usePublicContent(
+  type: "projects",
+): PublicContentState<PublicProject>;
+export function usePublicContent(
+  type: "services",
+): PublicContentState<PublicService>;
+export function usePublicContent(
+  type: "skills",
+): PublicContentState<PublicSkill>;
+export function usePublicContent(
+  type: PublicContentType,
+): PublicContentState<PublicItem> {
+  const [state, setState] = useState<PublicContentState<PublicItem>>({
+    status: "loading",
+    items: [],
+  });
+
+  useEffect(() => {
+    let active = true;
+    setState({ status: "loading", items: [] });
+    const request =
+      type === "projects"
+        ? fetchPublicContent(type, isPublicProject, apiBaseUrl)
+        : type === "services"
+          ? fetchPublicContent(type, isPublicService, apiBaseUrl)
+          : fetchPublicContent(type, isPublicSkill, apiBaseUrl);
+    void request
+      .then((items) => {
+        if (active) {
+          const normalizedItems = items.map((item) => {
+            if (
+              type === "projects" &&
+              "thumbnailUrl" in item &&
+              typeof item.thumbnailUrl === "string"
+            ) {
+              return { ...item, thumbnailUrl: absoluteMediaUrl(item.thumbnailUrl) };
+            }
+            if (
+              type === "skills" &&
+              "imageUrl" in item &&
+              typeof item.imageUrl === "string"
+            ) {
+              return { ...item, imageUrl: absoluteMediaUrl(item.imageUrl) };
+            }
+            return item;
+          });
+          setState({ status: "ready", items: normalizedItems });
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setState({
+            status: "error",
+            items: [],
+            message:
+              error instanceof Error
+                ? error.message
+                : "Portfolio content is temporarily unavailable.",
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [type]);
+
+  return state;
+}
+
+export function usePublicProfile() {
+  return useQuery<PublicProfile | null>({
+    queryKey: ["public-profile"],
+    queryFn: async () => {
+      const profile = await fetchPublicProfile(apiBaseUrl);
+      if (!profile) return null;
+      return {
+        ...profile,
+        profileImageUrl: profile.profileImageUrl
+          ? absoluteMediaUrl(profile.profileImageUrl)
+          : null,
+      };
+    },
+    staleTime: 60_000,
+    retry: false,
+  });
+}

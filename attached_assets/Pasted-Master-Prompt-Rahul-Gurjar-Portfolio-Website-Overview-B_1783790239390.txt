@@ -1,0 +1,552 @@
+Master Prompt: Rahul Gurjar Portfolio Website
+Overview
+Build a premium, award-winning, single-page portfolio website for Rahul Gurjar, a Website Designer & Frontend Developer based in Jaipur, India. The website targets potential clients who want to hire a web designer/developer. It must feel comparable to an Awwwards-level agency portfolio — modern, minimal, luxury, elegant, and highly interactive. The default theme is dark mode, with a fully working light/dark toggle.
+
+Technical Stack
+React 18 (with TypeScript)
+Vite (build tool, dev server)
+Tailwind CSS v4 (utility-first styling, with tw-animate-css)
+Framer Motion (all animations, transitions, scroll effects)
+Wouter (client-side routing — single page, just / and 404)
+React Hook Form + Zod (contact form validation)
+Radix UI primitives (Select, Toast, Carousel, etc.)
+lucide-react (primary icon library throughout)
+react-icons/si (Simple Icons for skill tech icons: SiHtml5, SiJavascript, SiReact, SiTailwindcss, SiNextdotjs, SiTypescript, SiWordpress, SiElementor, SiFigma, SiGit, SiGithub)
+@tanstack/react-query (QueryClient, wrapped around app)
+embla-carousel-react (via Radix UI Carousel component — used in Testimonials)
+next-themes / custom ThemeProvider (dark/light mode, stored in localStorage as portfolio-theme)
+Nodemailer on backend (Gmail SMTP) — backend is a separate Express API server
+Folder Structure
+artifacts/portfolio/
+├── public/
+│   ├── favicon.svg                  # Dark bg + blue gradient "RG" monogram SVG
+│   ├── opengraph.jpg
+│   ├── robots.txt
+│   └── images/
+│       ├── profile-rahul.png        # AI-generated professional profile photo (3:4 aspect)
+│       ├── portfolio-real-estate.png
+│       ├── portfolio-restaurant.png
+│       ├── portfolio-gym.png
+│       ├── portfolio-construction.png
+│       ├── portfolio-travel.png
+│       ├── portfolio-school.png
+│       ├── portfolio-agency.png
+│       └── portfolio-landing.png
+├── src/
+│   ├── main.tsx
+│   ├── App.tsx
+│   ├── index.css                    # Global CSS, theme tokens, custom utilities
+│   ├── pages/
+│   │   ├── home.tsx                 # Main page: all sections assembled here
+│   │   └── not-found.tsx
+│   └── components/
+│       ├── theme-provider.tsx
+│       ├── layout/
+│       │   ├── navbar.tsx
+│       │   └── footer.tsx
+│       ├── sections/
+│       │   ├── hero.tsx
+│       │   ├── about.tsx
+│       │   ├── services.tsx
+│       │   ├── portfolio.tsx
+│       │   ├── skills.tsx
+│       │   ├── process.tsx
+│       │   ├── why-choose-me.tsx
+│       │   ├── testimonials.tsx
+│       │   ├── faq.tsx
+│       │   └── contact.tsx
+│       └── ui/                      # Full shadcn/ui component set
+└── index.html
+
+Design System
+Color Palette
+Light Mode (:root):
+
+Background: hsl(0 0% 98%) — near white #FAFAFA
+Foreground: hsl(240 10% 10%) — near black #191924
+Primary: hsl(240 10% 10%) — near black (same as foreground)
+Primary Foreground: hsl(0 0% 98%)
+Accent: hsl(220 80% 50%) — vivid blue #1A5CE6
+Accent Foreground: hsl(0 0% 100%)
+Muted: hsl(240 5% 90%) — light gray
+Muted Foreground: hsl(240 5% 40%) — medium gray
+Border: hsl(240 5% 85%)
+Card: hsl(0 0% 100%)
+Dark Mode (.dark):
+
+Background: hsl(240 10% 4%) — deep navy black #09090F
+Foreground: hsl(0 0% 95%) — off white #F2F2F2
+Primary: hsl(0 0% 95%) — off white (foreground becomes primary in dark)
+Primary Foreground: hsl(240 10% 4%)
+Accent: hsl(220 80% 60%) — bright blue #3D75F0
+Muted: hsl(240 10% 12%) — dark gray #1A1A26
+Muted Foreground: hsl(240 5% 65%) — medium gray
+Border: hsl(240 10% 15%)
+Typography
+Primary Font: Plus Jakarta Sans — used for all headings and body text
+Weights: 300 (light), 400, 500, 600, 700, 800 (extrabold)
+Secondary Font: Space Grotesk — used for monospace/code contexts
+Weights: 300, 400, 500, 600, 700
+Both fonts loaded via Google Fonts (display=swap)
+Type Scale (responsive):
+
+Hero H1: text-5xl → md:text-7xl → lg:text-8xl → xl:text-9xl (font-extrabold, tracking-tighter)
+Section H2: text-4xl → md:text-5xl → lg:text-6xl (font-bold, tracking-tight)
+Card H3: text-2xl–text-3xl (font-bold)
+Body: text-lg–text-xl (font-light, leading-relaxed)
+Eyebrow Labels: text-sm (uppercase, tracking-widest, font-medium, text-primary)
+Spacing
+Section padding: py-24 md:py-32
+Container: container mx-auto px-4 md:px-6
+Card padding: p-8 to p-12
+Grid gaps: gap-8 lg:gap-12 to gap-16
+Border Radius
+--radius: 0.75rem (base)
+Cards: rounded-[2rem] to rounded-[2.5rem]
+Buttons: rounded-full
+Inputs: rounded-xl
+Small elements: rounded-2xl, rounded-3xl
+Shadows
+Card shadow: shadow-xl (via .glass-card utility)
+Button shadow: shadow-lg shadow-primary/20
+WhatsApp button: shadow-lg shadow-[#25D366]/20
+Profile image card: shadow-2xl
+Glassmorphism Utility (.glass-card)
+.glass-card {
+  background: hsl(var(--background) / 0.60);
+  backdrop-filter: blur(24px);
+  border: 1px solid rgba(255,255,255,0.20); /* dark: rgba(255,255,255,0.10) */
+  box-shadow: var(--shadow-xl);
+}
+
+Gradient Utilities
+.text-gradient — animated gradient text used for accent words in headings:
+
+background: linear-gradient(to right, hsl(var(--primary)), hsl(var(--accent)), hsl(var(--primary)));
+background-size: 200% auto;
+-webkit-background-clip: text;
+color: transparent;
+animation: gradient 8s linear infinite;
+/* keyframes: background-position shifts 0% → 100% → 0% */
+
+Floating orbs (background decoration):
+
+Large blurred circles (rounded-full blur-[100px]) with bg-accent/10 or bg-primary/10, opacity-50
+Animated with .animate-float:
+@keyframes float {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-20px) rotate(2deg); }
+}
+animation: float 8s ease-in-out infinite;
+
+Icon Style
+Primary library: lucide-react — outline style, consistent stroke weight
+Tech brand icons: react-icons/si (Simple Icons)
+Sizes: w-4 h-4 to w-8 h-8 (via Tailwind)
+Button Styles
+Three main variants:
+
+Primary (solid): bg-primary text-primary-foreground, rounded-full, h-14 px-8, shadow-lg shadow-primary/20. Arrow icon slides right on hover.
+Outline/Ghost: glass-card border-border/50 hover:bg-muted, same sizing.
+WhatsApp: bg-[#25D366] hover:bg-[#1ebe5d] text-white, rounded-full h-14 px-8, shadow-lg shadow-[#25D366]/20.
+Page Structure (Section Order)
+[Scroll Progress Bar — fixed top, 4px, accent color]
+[Navbar — fixed top, z-50]
+1.  Hero
+2.  About
+3.  Services
+4.  Portfolio
+5.  Skills
+6.  Process
+7.  Why Choose Me
+8.  Testimonials
+9.  FAQ
+10. Contact
+[Footer]
+[Back to Top Button — fixed bottom-right]
+
+Global Elements
+Scroll Progress Bar
+fixed top-0 left-0 right-0 h-1 bg-accent origin-left z-[100]
+scaleX tied to Framer Motion useScroll() scrollYProgress
+Fills left-to-right as user scrolls the page
+Back to Top Button
+fixed bottom-8 right-8 w-12 h-12 rounded-full bg-primary text-primary-foreground
+ArrowUp lucide icon w-5 h-5
+Appears (opacity: 1, y: 0) when window.scrollY > 800, hides otherwise
+hover:scale-110 transition-transform
+Smooth scrolls to top on click
+Navbar
+Behavior:
+
+Fixed, z-50, slides in from y: -100 on page load (duration 0.8s, ease [0.16, 1, 0.3, 1])
+Scroll-aware: when scrollY > 50, floats as pill — max-w-5xl, bg-background/70 backdrop-blur-xl border border-white/10 shadow-2xl rounded-full px-6 py-3. Before scrolling: full-width transparent.
+Transition: transition-all duration-500
+Logo: • RAHUL. — small filled dot (w-3 h-3 rounded-full bg-primary) + "RAHUL." text, text-2xl font-black tracking-tighter. Smooth scrolls to #top.
+
+Desktop nav links: About, Services, Portfolio, Process — text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-full px-4 py-2 transition-all
+
+Desktop right:
+
+Theme toggle: w-10 h-10 rounded-full bg-muted/50. Sun ↔ Moon icons swap via CSS scale/rotate transitions.
+"Hire Me" CTA: primary button rounded-full px-6, smooth scrolls to #contact
+Mobile:
+
+Shows theme toggle + hamburger button (bg-primary text-primary-foreground rounded-full w-10 h-10)
+Mobile menu: AnimatePresence slide-in (opacity 0→1, y -20→0). Full-width glass panel (bg-background/90 backdrop-blur-2xl border border-white/10 rounded-3xl p-6). Links: About, Services, Portfolio, Process, Contact.
+Section 1: Hero
+Container: min-h-[100dvh] flex items-center pt-20 overflow-hidden
+
+Background layers (3):
+
+Floating orb top-left: absolute top-[10%] left-[5%] w-[40vw] h-[40vw] bg-accent/10 rounded-full blur-[100px] animate-float opacity-50
+Floating orb bottom-right: absolute bottom-[10%] right-[5%] w-[30vw] h-[30vw] bg-primary/10 rounded-full blur-[100px] animate-float opacity-50 with animationDelay: '-4s'
+Noise texture: base64-encoded 4×4 SVG pattern, opacity-50 dark:opacity-20 mix-blend-overlay
+Content: max-w-5xl mx-auto flex flex-col items-center text-center
+
+Elements (staggered Framer Motion animate, not whileInView):
+
+Availability badge (scale 0.9→1, opacity 0→1): inline-flex items-center gap-3 px-4 py-2 rounded-full glass-card text-sm font-medium mb-8. Pulsing green dot (animate-ping + solid bg-green-500). Text: "Accepting New Projects Worldwide"
+
+H1 Headline (y: 40→0, delay 0.1s):
+
+Line 1: "Creative Frontend" — foreground color
+Line 2: "Engineer" — .text-gradient animated blue gradient
+text-5xl md:text-7xl lg:text-8xl xl:text-9xl font-extrabold tracking-tighter mb-6 leading-tight
+Subtitle (y: 20→0, delay 0.2s): "I'm Rahul Gurjar. I craft premium, award-winning digital experiences that elevate brands and captivate audiences." — text-lg md:text-xl lg:text-2xl text-muted-foreground font-light max-w-2xl mb-12
+
+CTA buttons (y: 20→0, delay 0.3s): flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto
+
+"Start a Project →" — primary solid, h-14 px-8 rounded-full, href="#contact". ArrowRight icon slides on group-hover.
+"Download CV" — outline glass, same size. Download icon. href="#" (placeholder).
+"WhatsApp" — bg-[#25D366], same size. MessageCircle icon. Links to WhatsApp with pre-filled message.
+Social icons (opacity 0→1, delay 0.8s): flex items-center gap-6 mt-12 text-muted-foreground. Github, Linkedin, Twitter icons w-5 h-5, hover:text-foreground. All href="#" (placeholder).
+
+Section 2: About
+Layout: lg:grid-cols-12 gap-12 lg:gap-16. Left lg:col-span-5 (photo card). Right lg:col-span-7 (text + stat counters). Single column on mobile.
+
+Left — Profile Photo Card:
+
+Outer: aspect-[4/5] rounded-[2.5rem] glass-card p-3 shadow-2xl
+Inner: rounded-[2rem] bg-muted/30 overflow-hidden group
+Image: /images/profile-rahul.png, object-cover filter grayscale hover:grayscale-0 transition-all duration-700 scale-105 group-hover:scale-100
+Gradient: absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent z-10
+Status badge (bottom, z-20): glass-card p-4 rounded-xl — pulsing green dot + "Open to work"
+Decorative blurs: -bottom-10 -right-10 w-40 h-40 bg-primary/10 blur-[50px] and -top-10 -left-10 w-40 h-40 bg-accent/10 blur-[50px]
+Right — Text + Stats:
+
+Eyebrow: "About Me"
+H2: "Designing with purpose. / Building with precision." (light weight on second line)
+Two body paragraphs (font-light, text-muted-foreground)
+Stat grid: grid-cols-2 sm:grid-cols-4 gap-4. Four animated counters:
+5+ Years Exp. (Coffee icon)
+40+ Projects (CheckCircle2 icon)
+25+ Clients (Users icon)
+12+ Awards (Trophy icon)
+StatCounter component:
+
+useInView once:true margin:"-50px"
+On view: setInterval increments 0 → target over 2000ms (16ms ticks)
+Card: glass-card p-6 rounded-2xl group. Hover: bg-primary/5 overlay opacity-0→100
+Number: text-4xl font-bold tracking-tighter + text-primary "+" suffix
+Label: text-sm uppercase tracking-wider text-muted-foreground
+Section 3: Services
+Layout: md:grid-cols-2 gap-8 lg:gap-12. 4 category cards.
+
+Section header: Left-aligned, eyebrow "Services", H2 "Capabilities", description.
+
+4 Service Category Cards (glass-card rounded-[2rem] p-8 lg:p-10 group hover:border-primary/30):
+
+Each card:
+
+Watermark icon: Category icon w-32 h-32 absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 group-hover:scale-110
+Icon + Title: w-14 h-14 rounded-2xl bg-primary/10 text-primary → group-hover:bg-primary group-hover:text-primary-foreground
+Service list: Each as <a href="#contact">. On item hover: name color → primary, arrow circle reveals from left (opacity-0 -translate-x-4 → opacity-100 translate-x-0, fills with primary)
+Categories:
+
+Design & UX (PenTool): Business Website Design, Landing Page Design, UI/UX Design, Website Redesign
+Development (Code2): Frontend Development, Figma to HTML/React, Responsive Development, WordPress & Elementor
+Industry Specific (Layout): Portfolio Websites, Real Estate Websites, Restaurant Websites, School & Education
+Optimization (Settings): Speed Optimization, Basic SEO Optimization, Website Maintenance, Cross-Browser Testing
+Staggered animation: delay: idx * 0.1
+
+Section 4: Portfolio
+Layout: md:grid-cols-2 gap-8 lg:gap-12. Framer Motion layout + AnimatePresence mode="popLayout" for filter transitions.
+
+Category filters: All, Business, Real Estate, Hospitality, Agency, Landing Page. Active: bg-primary text-primary-foreground shadow-lg. Inactive: bg-muted text-muted-foreground hover:bg-muted/80.
+
+8 Projects:
+
+Title	Category	Tech
+Luxe Real Estate	Real Estate	React, Tailwind, Framer Motion
+Gourmet Dining	Hospitality	Next.js, CMS, Tailwind
+FitLife Studio	Business	React, CSS Modules, Zustand
+Apex Construction	Industrial	WordPress, Elementor, Custom CSS
+Wanderlust Travel	Business	React, Tailwind, Mapbox API
+Academix Portal	Education	Next.js, Tailwind, Radix UI
+Nexus Agency	Agency	React, GSAP, Tailwind
+SaaS Launchpad	Landing Page	HTML5, Tailwind, Vanilla JS
+Project Card:
+
+Framer Motion: layout, initial {opacity-0, scale-0.9}, animate {opacity-1, scale-1}, exit {opacity-0, scale-0.9}
+Image area: rounded-[2rem] aspect-[16/10] glass-card p-2
+object-cover transition-transform duration-700 group-hover:scale-105, loading="lazy"
+Hover overlay: bg-gradient-to-t from-black/60 opacity-0 group-hover:opacity-100
+Tech tags: absolute top-4 right-4, px-3 py-1 bg-background/80 backdrop-blur-md rounded-full text-xs
+Center CTA: w-20 h-20 rounded-full bg-primary/90 text-primary-foreground ArrowUpRight w-8 h-8 — slides from translate-y-8 to translate-y-0 on hover
+Text below: Category (text-sm text-primary uppercase), Title (text-3xl font-bold group-hover:text-primary), Description
+On click: toast notification "This is a portfolio showcase item. Let's build yours!" then smooth scroll to #contact after 1s
+Section 5: Skills
+Layout: lg:grid-cols-12 gap-16. Left lg:col-span-5 (intro + tech pills). Right lg:col-span-7 (2 progress bar cards).
+
+Left:
+
+Eyebrow "Expertise", H2 "Technical Proficiency", description
+Tech pills (flex-wrap): React, Next.js, Tailwind, Figma, WordPress, Git, GSAP — px-4 py-2 rounded-full border border-border glass-card hover:border-primary hover:text-primary
+Right — 2 Progress Bar Cards (glass-card p-8 rounded-[2rem]):
+
+Card 1 — Core Technologies:
+
+React — 90%
+JavaScript / ES6+ — 85%
+Tailwind CSS — 95%
+HTML5 / CSS3 — 98%
+Card 2 — Tools & Platforms:
+
+WordPress & Elementor — 90%
+Figma (UI/UX) — 85%
+Git & Version Control — 80%
+Performance Optimization — 88%
+ProgressBar component:
+
+useInView once:true margin:"-50px" → triggers on scroll
+Track: h-3 w-full bg-muted rounded-full
+Fill: motion.div width 0 → {level}%, duration 1.5s, ease [0.16,1,0.3,1], staggered delay
+Shimmer: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent) overlay on fill
+Section 6: Process
+Layout: Vertical alternating timeline.
+
+Timeline line: absolute left-[28px] md:left-1/2 top-0 bottom-0 w-[2px] bg-border. Animated fill: scaleY tied to section's useScroll progress (origin-top bg-primary).
+
+7 Steps:
+
+Discussion (Search icon)
+Planning (LayoutTemplate icon)
+Design (PenTool icon)
+Development (Code icon)
+Testing (TestTube icon)
+Launch (Rocket icon)
+Support (LifeBuoy icon)
+Alternating layout: Even index = card right-aligned (text-right md:pr-16), odd = card left-aligned (md:pl-16, flex-row-reverse).
+
+Step node: w-14 h-14 rounded-full bg-background border-4 shadow-[0_0_0_2px_hsl(var(--border))] md:left-1/2 md:-translate-x-1/2. Inner: w-10 h-10 rounded-full bg-primary text-primary-foreground with icon.
+
+Step card: glass-card p-8 rounded-3xl hover:border-primary/30 group. Ghost number (text-6xl font-black text-muted/20 absolute top-8 right-8). Top glow: absolute top-0 w-full h-1 bg-gradient-to-r from-transparent via-primary/50 to-transparent opacity-0 group-hover:opacity-100.
+
+Section 7: Why Choose Me
+Background: bg-foreground text-background (inverted — dark even in light mode). Radial gradient from-white/5 via-transparent opacity-50.
+
+Layout: lg:col-span-5 left (headline + checklist) + lg:col-span-7 right (grid-cols-2 reason cards).
+
+Left: Eyebrow "Value Proposition" (text-accent), H2 "Why Partner With Me", body text, 3 checkmarks (Check icon, w-8 h-8 rounded-full bg-accent/20 text-accent): "100% Client Satisfaction", "On-Time Delivery", "Post-Launch Support"
+
+6 Reason Cards (bg-background/5 border border-white/10 p-8 rounded-[2rem] hover:bg-background/10 group):
+
+Premium Aesthetics (Shield)
+Lightning Fast (Zap)
+Flawlessly Responsive (Globe)
+Clean Architecture (Code2)
+SEO Optimized (Search)
+Dedicated Support (HeartHandshake)
+Icon in w-14 h-14 rounded-2xl bg-white/5 group-hover:scale-110 transition-transform, text-accent. Staggered delay: index * 0.1.
+
+Section 8: Testimonials
+Background: bg-muted/30 + radial-gradient(ellipse at top right, from-primary/5, transparent)
+
+Carousel: Radix UI / Embla (loop: true, align: "start"). 2 cards visible on md+, 1 on mobile. Prev/Next buttons centered below: hover:bg-primary hover:text-primary-foreground.
+
+4 Testimonials:
+
+Sarah Jenkins, CEO NexaCorp — "Rahul completely transformed our digital presence. The new website is not only stunning but incredibly fast. Our conversion rates have improved by 40% since the redesign."
+Marcus Chen, Founder Elevate Fitness — "Working with Rahul was a seamless experience. He understood our vision perfectly and delivered a high-end, responsive site that our members love using."
+Elena Rodriguez, Marketing Director Horizon Estate — "The attention to detail and technical expertise Rahul brought to our project was exceptional. He delivered ahead of schedule and the code quality is top-notch."
+David Thompson, Owner The Rustic Spoon — "We needed a website that captured the ambiance of our restaurant. Rahul delivered exactly that, along with a custom reservation system that has streamlined our operations."
+Testimonial Card (glass-card p-8 md:p-10 rounded-[2rem] h-full flex flex-col hover:border-primary/30):
+
+Quote icon: absolute top-8 right-8 w-12 h-12 text-primary/10 group-hover:text-primary/20
+5 Star icons (fill-primary text-primary w-5 h-5)
+Quote text (text-lg md:text-xl font-light leading-relaxed flex-grow)
+Avatar: w-12 h-12 rounded-full bg-primary/10 text-primary font-bold text-lg — initials (e.g. "SJ")
+Name (font-bold) + role/company (text-sm text-muted-foreground)
+Section 9: FAQ
+Layout: max-w-4xl mx-auto. Centered header. Stacked accordion.
+
+6 Questions & Answers:
+
+What types of websites do you design and develop?
+Do you provide responsive, mobile-friendly designs?
+Can you convert my Figma or PSD designs into code?
+How do you handle website performance and speed?
+Do you offer website maintenance after launch?
+Are your websites SEO-friendly?
+FAQ Item:
+
+Open state: bg-muted/30 border-primary/20. Closed: bg-transparent border-border hover:border-border/80
+Question: text-lg md:text-xl font-semibold, open → text-primary
+Icon button: w-10 h-10 rounded-full. Open: bg-primary text-primary-foreground Minus. Closed: bg-muted Plus.
+Answer: Framer AnimatePresence — height 0→auto opacity 0→1 duration 0.3s easeInOut. px-8 pb-8 text-muted-foreground font-light text-lg
+First item open by default (openIndex: 0)
+Section 10: Contact
+Layout: lg:grid-cols-2 gap-16 lg:gap-24. Left: contact info + map. Right: form.
+
+Left:
+
+Eyebrow "Contact", H2 "Let's build something extraordinary." (text-gradient on "extraordinary.")
+Description text
+3 contact info rows:
+Email — mailto:gurjarrahul2345@gmail.com. Mail icon. w-16 h-16 rounded-[1.25rem] bg-card border hover:bg-primary hover:border-primary
+Phone — tel:+919929886660. Phone icon. "+91 99298 86660"
+Location — MapPin icon. "Jaipur, Rajasthan, India / Available Worldwide" (non-clickable)
+Map placeholder: w-full h-48 rounded-3xl border border-border/50. Styled div with MapPin w-8 h-8 text-primary + pill "Jaipur, India". No real map API.
+Right — Contact Form (glass-card p-8 md:p-12 rounded-[2.5rem]):
+
+Title: "Project Inquiry" (text-3xl font-bold)
+
+6 Fields (React Hook Form + Zod):
+
+Row 1: Full Name (required ≥2 chars), Email (required, email)
+Row 2: Phone (required ≥7 chars), Company (optional)
+Row 3: Service Required (Select dropdown — 11 options)
+Row 4: Project Details (Textarea, required ≥10 chars)
+Hidden honeypot field (position: absolute left-[-9999px], aria-hidden, tabIndex={-1})
+Service options: Business Website Design, Landing Page Design, Portfolio Website, Real Estate Website, Restaurant Website, School & Education Website, WordPress Website Design, Website Redesign, Frontend Development, UI/UX Design, Other
+
+Field style: h-14 rounded-xl px-5 text-base bg-background/40 border-border/50
+
+Submit row: "Send Message" primary button (min-w-[200px]) + WhatsApp circle w-14 h-14 rounded-full bg-[#25D366] (hidden on mobile, sm:flex)
+
+Submit states:
+
+idle → normal form
+loading → Loader2 animate-spin + "Sending...", button disabled
+success → CheckCircle w-12 h-12 text-green-500 in green bg circle, "Message Sent!", thank you text. Resets to idle after 6s.
+error → red AlertCircle banner with fallback email link. Resets after 5s.
+API call:
+
+fetch("/api/contact", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ fullName, email, phone, company, service, message })
+})
+
+Footer
+Background: bg-foreground text-background (fully inverted)
+
+Layout: lg:grid-cols-12, 3 columns: lg:col-span-5 brand, lg:col-span-2 nav, lg:col-span-5 contact.
+
+Column 1 — Brand:
+
+Logo • RAHUL. (accent dot + text-3xl font-black). Smooth scroll to top.
+Tagline: "Crafting premium digital experiences that merge exceptional design with flawless engineering."
+Social icons: Github, Linkedin, Twitter — w-12 h-12 rounded-full border border-background/20 hover:bg-background/10
+Column 2 — Navigation:
+
+About, Services, Portfolio, Process — text-background/60 hover:text-accent font-light text-lg
+Column 3 — Contact Info:
+
+gurjarrahul2345@gmail.com (text-2xl font-light hover:text-accent)
++91 99298 86660 (text-2xl font-light hover:text-accent)
+Bottom bar: border-t border-background/10. Left: "© [year] Rahul Gurjar. All rights reserved." Right: "Jaipur, India | Available Worldwide"
+
+Backend API Server
+Separate Express.js server (Node 24, TypeScript, esbuild bundle), runs on port 8080, routed via /api path.
+
+POST /api/contact — validates all fields, sends 2 emails via Nodemailer + Gmail SMTP:
+
+To Rahul: HTML table of all submitted data, replyTo set to visitor's email
+Auto-reply to visitor: Friendly thank-you with Rahul's contact info
+Env vars required: GMAIL_APP_PASSWORD (Gmail App Password), GMAIL_USER defaults to gurjarrahul2345@gmail.com.
+
+GET /api/healthz — 200 OK (deployment health check)
+
+Complete Animations Reference
+Element	Animation	Details
+Navbar	Slide from y: -100	On mount, duration 0.8s
+Hero badge	Scale 0.9→1, opacity 0→1	On mount
+Hero H1	y: 40→0, opacity 0→1	delay 0.1s
+Hero subtitle	y: 20→0	delay 0.2s
+Hero CTAs	y: 20→0	delay 0.3s
+Hero social icons	opacity 0→1	delay 0.8s
+Floating orbs	translateY 0→-20px→0, rotate 0→2deg	8s loop, animate-float
+Animated gradient text	background-position 0%→100%→0%	8s linear infinite
+Scroll progress bar	scaleX = scrollYProgress	real-time
+All section entries	y: 30→0, opacity 0→1, once:true	whileInView
+Stat counters	0 → target number	2000ms setInterval
+Progress bars	width 0 → level%	1.5s on scroll-into-view
+Progress shimmer	gradient slides across bar	2s loop
+Process timeline fill	scaleY = sectionScrollProgress	real-time
+Process steps	y: 50→0	staggered whileInView
+Portfolio filter	Framer layout + AnimatePresence	scale 0.9↔1
+Profile image	grayscale→color, scale 1.05→1	on hover
+Service card icon	grows to 110%	group hover
+FAQ accordion	height 0→auto	0.3s easeInOut
+Back to top	opacity/y animated	threshold 800px scroll
+Mobile menu	y: -20→0, opacity 0→1	0.2s
+Universal easing: [0.16, 1, 0.3, 1] (custom spring-like cubic bezier)
+
+Responsiveness
+Breakpoints
+sm: 640px | md: 768px | lg: 1024px | xl: 1280px
+Layout Changes per Breakpoint
+Section	Mobile	Tablet (md+)	Desktop (lg+)
+Navbar	Logo + toggle + hamburger	—	Full nav + CTA
+Hero	Stacked, full-width CTAs	—	Centered
+About	Single column (photo → text)	—	5+7 grid
+Services	1 column	2 columns	2 columns
+Portfolio	1 column	2 columns	2 columns
+Skills	1 column	—	5+7 grid
+Process	Left-aligned timeline	—	Alternating
+Why Choose Me	Stacked	—	5+7 grid
+Testimonials	1 card	2 cards	2 cards
+FAQ	Full width	max-w-4xl	max-w-4xl
+Contact	1 column	—	2 columns
+Footer	Stacked	—	3 columns
+SEO Meta Tags (index.html)
+<title>Rahul Gurjar | Website Designer & Frontend Developer in Jaipur</title>
+<meta name="description" content="Rahul Gurjar is a Website Designer & Frontend Developer based in Jaipur, India, specializing in premium websites for businesses, real estate, restaurants, and more. Available for freelance projects worldwide." />
+<meta name="keywords" content="Rahul Gurjar, Website Designer, Frontend Developer, Jaipur, React Developer, WordPress Developer, Freelance Web Developer India" />
+<meta name="author" content="Rahul Gurjar" />
+<meta name="robots" content="index, follow" />
+<meta property="og:title" content="Rahul Gurjar | Website Designer & Frontend Developer" />
+<meta property="og:description" content="Premium, award-winning websites by Rahul Gurjar — Website Designer & Frontend Developer in Jaipur, India." />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="/opengraph.jpg" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Rahul Gurjar | Website Designer & Frontend Developer" />
+<meta name="twitter:description" content="Premium, award-winning websites by Rahul Gurjar." />
+<meta name="twitter:image" content="/opengraph.jpg" />
+
+Performance
+Images: loading="lazy" on all portfolio cards
+Google Fonts: display=swap, <link rel="preconnect"> for fonts.googleapis.com and fonts.gstatic.com
+Animations: once: true on all whileInView — no re-triggering on scroll up
+Smooth scroll: html { scroll-behavior: smooth; }
+Vite production build: tree-shaken, minified, chunked
+Single useScroll() hook in home.tsx shared between scroll bar and back-to-top
+Accessibility
+aria-label on icon-only buttons (theme toggle, back to top, mobile menu)
+Honeypot field: aria-hidden="true", tabIndex={-1}
+Semantic HTML: <header>, <main>, <footer>, <nav>, <section>, headings hierarchy
+alt text on all images
+rel="noopener noreferrer" on all target="_blank" links
+data-testid attributes on all primary interactive elements
+Favicon
+SVG public/favicon.svg — 180×180 viewBox. Dark rounded square (rx="40", gradient #0a0a0f → #111827). "RG" monogram (font-size="88" font-weight="700" text-anchor="middle" x="90" y="122") with blue gradient fill (#dbeafe → #3b82f6).
+
+Contact Details (Real)
+Field	Value
+Email	gurjarrahul2345@gmail.com
+Phone	+91 99298 86660
+WhatsApp	wa.me/919929886660 (with pre-filled message)
+Location	Jaipur, Rajasthan, India
+Availability	Worldwide
