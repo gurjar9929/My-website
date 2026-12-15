@@ -1,4 +1,8 @@
-export type PublicContentType = "projects" | "services" | "skills";
+export type PublicContentType =
+  | "projects"
+  | "services"
+  | "skills"
+  | "testimonials";
 
 export type PublicContentPage<T> = {
   items: T[];
@@ -35,6 +39,18 @@ export type PublicSkill = {
   level: number;
   icon: string | null;
   imageUrl: string | null;
+};
+
+export type PublicTestimonial = {
+  id: string;
+  clientName: string;
+  designation: string | null;
+  company: string | null;
+  reviewContent: string;
+  imageUrl: string | null;
+  imageAlt: string;
+  rating: number;
+  sortOrder: number;
 };
 
 export type PublicProfileStat = {
@@ -115,6 +131,28 @@ export function isPublicSkill(value: unknown): value is PublicSkill {
     value.level <= 100 &&
     isNullableString(value.icon) &&
     isNullableString(value.imageUrl)
+  );
+}
+
+export function isPublicTestimonial(value: unknown): value is PublicTestimonial {
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    typeof value.clientName === "string" &&
+    value.clientName.trim().length >= 2 &&
+    isNullableString(value.designation) &&
+    isNullableString(value.company) &&
+    typeof value.reviewContent === "string" &&
+    value.reviewContent.trim().length >= 10 &&
+    isNullableString(value.imageUrl) &&
+    typeof value.imageAlt === "string" &&
+    typeof value.rating === "number" &&
+    Number.isInteger(value.rating) &&
+    value.rating >= 1 &&
+    value.rating <= 5 &&
+    typeof value.sortOrder === "number" &&
+    Number.isInteger(value.sortOrder) &&
+    value.sortOrder >= 0
   );
 }
 

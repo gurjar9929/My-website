@@ -36,6 +36,10 @@ function AdminSkillsPage() {
   return <AdminContentManagerPage type="skills" />;
 }
 
+function AdminTestimonialsPage() {
+  return <AdminContentManagerPage type="testimonials" />;
+}
+
 function Router() {
   return (
     <Switch>
@@ -45,6 +49,7 @@ function Router() {
       <Route path="/admin/projects" component={AdminProjectsPage} />
       <Route path="/admin/services" component={AdminServicesPage} />
       <Route path="/admin/skills" component={AdminSkillsPage} />
+      <Route path="/admin/testimonials" component={AdminTestimonialsPage} />
       <Route path="/admin/inquiries" component={AdminInquiriesPage} />
       <Route path="/" component={PublicHome} />
       <Route component={NotFound} />

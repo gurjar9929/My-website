@@ -157,7 +157,7 @@ export function About() {
             transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
           >
             <h3 className="text-sm uppercase tracking-widest font-medium text-primary mb-4">About Me</h3>
-            <h2 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tighter leading-[1.1] mb-8">
+            <h2 className="text-4xl md:text-5xl xl:text-6xl font-black tracking-tighter leading-[1.1] mb-8">
               <span className="block font-bold">{headingLine1}</span>
               <span className="block font-light text-muted-foreground">{headingLine2}</span>
             </h2>

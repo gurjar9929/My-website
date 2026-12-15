@@ -8,7 +8,7 @@
     "build": "vite build --config vite.config.ts",
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --experimental-strip-types --test tests/contact-api.test.ts tests/admin-auth-api.test.ts tests/admin-inquiries-api.test.ts tests/public-content-api.test.ts tests/admin-profile-api.test.ts"
+    "test": "node --experimental-strip-types --test tests/contact-api.test.ts tests/admin-auth-api.test.ts tests/admin-inquiries-api.test.ts tests/admin-activity-api.test.ts tests/admin-content-api.test.ts tests/public-content-api.test.ts tests/admin-profile-api.test.ts"
   },
   "devDependencies": {
     "@hookform/resolvers": "^3.10.0",

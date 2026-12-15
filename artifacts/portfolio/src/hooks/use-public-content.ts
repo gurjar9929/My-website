@@ -6,11 +6,13 @@ import {
   isPublicProject,
   isPublicService,
   isPublicSkill,
+  isPublicTestimonial,
   type PublicContentType,
   type PublicProfile,
   type PublicProject,
   type PublicService,
   type PublicSkill,
+  type PublicTestimonial,
 } from "@/lib/public-content-api";
 
 type PublicContentState<T> =
@@ -18,7 +20,11 @@ type PublicContentState<T> =
   | { status: "ready"; items: T[] }
   | { status: "error"; items: []; message: string };
 
-type PublicItem = PublicProject | PublicService | PublicSkill;
+type PublicItem =
+  | PublicProject
+  | PublicService
+  | PublicSkill
+  | PublicTestimonial;
 
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? "";
 
@@ -37,6 +43,9 @@ export function usePublicContent(
   type: "skills",
 ): PublicContentState<PublicSkill>;
 export function usePublicContent(
+  type: "testimonials",
+): PublicContentState<PublicTestimonial>;
+export function usePublicContent(
   type: PublicContentType,
 ): PublicContentState<PublicItem> {
   const [state, setState] = useState<PublicContentState<PublicItem>>({
@@ -52,7 +61,9 @@ export function usePublicContent(
         ? fetchPublicContent(type, isPublicProject, apiBaseUrl)
         : type === "services"
           ? fetchPublicContent(type, isPublicService, apiBaseUrl)
-          : fetchPublicContent(type, isPublicSkill, apiBaseUrl);
+          : type === "skills"
+            ? fetchPublicContent(type, isPublicSkill, apiBaseUrl)
+            : fetchPublicContent(type, isPublicTestimonial, apiBaseUrl);
     void request
       .then((items) => {
         if (active) {
@@ -65,7 +76,7 @@ export function usePublicContent(
               return { ...item, thumbnailUrl: absoluteMediaUrl(item.thumbnailUrl) };
             }
             if (
-              type === "skills" &&
+              (type === "skills" || type === "testimonials") &&
               "imageUrl" in item &&
               typeof item.imageUrl === "string"
             ) {

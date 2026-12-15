@@ -1,4 +1,8 @@
-export type AdminContentType = "projects" | "services" | "skills";
+export type AdminContentType =
+  | "projects"
+  | "services"
+  | "skills"
+  | "testimonials";
 
 export type AdminContentItem = Record<string, unknown> & { id: string };
 

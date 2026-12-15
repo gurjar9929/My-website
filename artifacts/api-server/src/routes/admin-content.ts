@@ -7,29 +7,43 @@ import {
 } from "./admin-auth.ts";
 import {
   createMediaAsset,
+  createArticle,
   createProject,
   createService,
   createSkill,
+  createTestimonial,
   deleteProject,
+  deleteArticle,
   deleteService,
   deleteSkill,
+  deleteTestimonial,
   getMediaAsset,
+  getArticle,
   getProfile,
   getProject,
   getService,
   getSkill,
+  getTestimonial,
   listProjects,
+  listArticles,
   listServices,
   listSkills,
+  listTestimonials,
   updateProject,
+  updateArticle,
   updateService,
   updateSkill,
+  updateTestimonial,
   upsertProfile,
   type ContentListQuery,
   type ContentPage,
+  type ArticleRecord,
   type ProfileRecord,
+  type TestimonialRecord,
 } from "../content/service.ts";
 import {
+  articleCreateRequestSchema,
+  articleListQuerySchema,
   contentIdSchema,
   contentListQuerySchema,
 } from "../content/validation.ts";
@@ -46,12 +60,16 @@ import {
   type AdminIdentity,
 } from "../auth/service.ts";
 import {
+  insertArticleSchema,
   insertProjectSchema,
   insertServiceSchema,
   insertSkillSchema,
+  insertTestimonialSchema,
+  updateArticleSchema,
   updateProjectSchema,
   updateServiceSchema,
   updateSkillSchema,
+  updateTestimonialSchema,
   upsertProfileSchema,
   type ProfileContentInput,
 } from "@workspace/db";
@@ -80,6 +98,16 @@ type AdminContentDependencies = {
     z.infer<typeof insertSkillSchema>,
     z.infer<typeof updateSkillSchema>,
     NonNullable<Awaited<ReturnType<typeof getSkill>>>
+  >;
+  testimonials: ResourceRepository<
+    z.infer<typeof insertTestimonialSchema>,
+    z.infer<typeof updateTestimonialSchema>,
+    TestimonialRecord
+  >;
+  articles: ResourceRepository<
+    z.infer<typeof insertArticleSchema>,
+    z.infer<typeof updateArticleSchema>,
+    ArticleRecord
   >;
   profile: {
     get: () => Promise<ProfileRecord | null>;
@@ -161,7 +189,10 @@ function addCrudRoutes<TCreate extends z.ZodType, TUpdate extends z.ZodType, TIt
   path: string,
   createSchema: TCreate,
   updateSchema: TUpdate,
-  listSchema: typeof projectListSchema | typeof activeListSchema,
+  listSchema:
+    | typeof projectListSchema
+    | typeof activeListSchema
+    | typeof articleListQuerySchema,
   repository: ResourceRepository<z.infer<TCreate>, z.infer<TUpdate>, TItem>,
   requireAdmin: ReturnType<typeof createRequireAdmin>,
 ): void {
@@ -377,6 +408,20 @@ export function createAdminContentRouter(
       update: updateSkill,
       delete: deleteSkill,
     },
+    testimonials: overrides.testimonials ?? {
+      list: (query) => listTestimonials(query),
+      get: getTestimonial,
+      create: (input) => createTestimonial(input),
+      update: updateTestimonial,
+      delete: deleteTestimonial,
+    },
+    articles: overrides.articles ?? {
+      list: (query) => listArticles(query),
+      get: (id) => getArticle(id),
+      create: (input) => createArticle(input),
+      update: updateArticle,
+      delete: deleteArticle,
+    },
     profile: overrides.profile ?? {
       get: () => getProfile({ publicOnly: false }),
       upsert: (input, adminId) => upsertProfile(input, adminId),
@@ -415,6 +460,24 @@ export function createAdminContentRouter(
     updateSkillSchema,
     activeListSchema,
     dependencies.skills,
+    requireAdmin,
+  );
+  addCrudRoutes(
+    router,
+    "testimonials",
+    insertTestimonialSchema,
+    updateTestimonialSchema,
+    activeListSchema,
+    dependencies.testimonials,
+    requireAdmin,
+  );
+  addCrudRoutes(
+    router,
+    "articles",
+    articleCreateRequestSchema,
+    updateArticleSchema,
+    articleListQuerySchema,
+    dependencies.articles,
     requireAdmin,
   );
 

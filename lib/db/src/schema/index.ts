@@ -28,6 +28,11 @@ export const followUpStatusEnum = pgEnum("follow_up_status", [
   "contacted",
   "completed",
 ]);
+export const articleStatusEnum = pgEnum("article_status", [
+  "draft",
+  "published",
+  "archived",
+]);
 
 export const adminUsers = pgTable(
   "admin_users",
@@ -218,6 +223,41 @@ export const testimonials = pgTable(
   ],
 );
 
+export const articles = pgTable(
+  "articles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: varchar("title", { length: 180 }).notNull(),
+    slug: varchar("slug", { length: 180 }).notNull(),
+    excerpt: varchar("excerpt", { length: 500 }).default("").notNull(),
+    content: text("content").default("").notNull(),
+    coverMediaId: uuid("cover_media_id").references(() => mediaAssets.id, {
+      onDelete: "set null",
+    }),
+    category: varchar("category", { length: 80 }).default("").notNull(),
+    tags: text("tags").array().default([]).notNull(),
+    seoTitle: varchar("seo_title", { length: 180 }),
+    seoDescription: varchar("seo_description", { length: 320 }),
+    status: articleStatusEnum("status").default("draft").notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    displayOrder: integer("display_order").default(0).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("articles_slug_unique").on(table.slug),
+    index("articles_status_idx").on(table.status),
+    index("articles_display_order_idx").on(table.displayOrder),
+    index("articles_published_at_idx").on(table.publishedAt),
+    index("articles_category_idx").on(table.category),
+    check("articles_display_order_check", sql`${table.displayOrder} >= 0`),
+    check(
+      "articles_published_at_status_check",
+      sql`(${table.status} = 'published' and ${table.publishedAt} is not null) or (${table.status} <> 'published' and ${table.publishedAt} is null)`,
+    ),
+  ],
+);
+
 export const contactInquiries = pgTable(
   "contact_inquiries",
   {
@@ -283,6 +323,7 @@ export const mediaAssetsRelations = relations(mediaAssets, ({ one, many }) => ({
   }),
   projectThumbnails: many(projects),
   testimonialImages: many(testimonials),
+  articleCovers: many(articles),
   projectGalleryImages: many(projectGalleryImages),
   skillImages: many(skills),
 }));
@@ -318,6 +359,13 @@ export const skillsRelations = relations(skills, ({ one }) => ({
 export const testimonialsRelations = relations(testimonials, ({ one }) => ({
   image: one(mediaAssets, {
     fields: [testimonials.imageMediaId],
+    references: [mediaAssets.id],
+  }),
+}));
+
+export const articlesRelations = relations(articles, ({ one }) => ({
+  coverImage: one(mediaAssets, {
+    fields: [articles.coverMediaId],
     references: [mediaAssets.id],
   }),
 }));
@@ -396,6 +444,27 @@ export const insertTestimonialSchema = z.object({
   sortOrder: z.number().int().min(0).default(0),
 });
 export const updateTestimonialSchema = insertTestimonialSchema.partial();
+
+export const articleStatusSchema = z.enum(["draft", "published", "archived"]);
+
+export const insertArticleSchema = z.object({
+  title: z.string().trim().min(2).max(180),
+  slug: slugSchema,
+  excerpt: z.string().trim().max(500).default(""),
+  content: z.string().trim().max(100_000).default(""),
+  coverMediaId: z.string().uuid().nullable().optional(),
+  category: z.string().trim().max(80).default(""),
+  tags: z.array(z.string().trim().min(1).max(50)).max(30).default([]),
+  seoTitle: z.string().trim().max(180).nullable().optional(),
+  seoDescription: z.string().trim().max(320).nullable().optional(),
+  status: articleStatusSchema.default("draft"),
+  displayOrder: z.number().int().min(0).default(0),
+});
+
+export const createArticleSchema = insertArticleSchema.extend({
+  slug: slugSchema.optional(),
+});
+export const updateArticleSchema = insertArticleSchema.partial();
 
 export const insertContactInquirySchema = z.object({
   fullName: z.string().trim().min(2).max(120),

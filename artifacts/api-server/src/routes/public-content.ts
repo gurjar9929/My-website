@@ -2,13 +2,20 @@ import { Router, type IRouter, type Request, type Response } from "express";
 import { z } from "zod";
 import {
   getProfile,
+  getPublicArticleBySlug,
   getPublicMediaAsset,
+  listArticles,
   listProjects,
   listServices,
   listSkills,
+  listTestimonials,
+  type ArticleRecord,
   type ContentListQuery,
 } from "../content/service.ts";
-import { contentListQuerySchema } from "../content/validation.ts";
+import {
+  articleListQuerySchema,
+  contentListQuerySchema,
+} from "../content/validation.ts";
 import { readStoredImage } from "../media/storage.ts";
 
 type PublicContentDependencies = {
@@ -16,12 +23,15 @@ type PublicContentDependencies = {
   listProjects: typeof listProjects;
   listServices: typeof listServices;
   listSkills: typeof listSkills;
+  listTestimonials: typeof listTestimonials;
+  listArticles: typeof listArticles;
+  getArticleBySlug: typeof getPublicArticleBySlug;
   getMedia: typeof getPublicMediaAsset;
   readImage: typeof readStoredImage;
 };
 
 function queryWithStatus(
-  query: z.infer<typeof contentListQuerySchema>,
+  query: Omit<z.infer<typeof contentListQuerySchema>, "status">,
   status: ContentListQuery["status"],
 ): ContentListQuery {
   return { ...query, status };
@@ -77,6 +87,9 @@ export function createPublicContentRouter(
     listProjects: overrides.listProjects ?? listProjects,
     listServices: overrides.listServices ?? listServices,
     listSkills: overrides.listSkills ?? listSkills,
+    listTestimonials: overrides.listTestimonials ?? listTestimonials,
+    listArticles: overrides.listArticles ?? listArticles,
+    getArticleBySlug: overrides.getArticleBySlug ?? getPublicArticleBySlug,
     getMedia: overrides.getMedia ?? getPublicMediaAsset,
     readImage: overrides.readImage ?? readStoredImage,
   };
@@ -216,6 +229,77 @@ export function createPublicContentRouter(
     }
   });
 
+  router.get("/content/testimonials", async (req, res) => {
+    const parsed = contentListQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Invalid testimonial filters." });
+      return;
+    }
+
+    try {
+      const result = await dependencies.listTestimonials(
+        queryWithStatus(parsed.data, "active"),
+        { publicOnly: true },
+      );
+      res.json({
+        items: result.items.map((testimonial) => ({
+          id: testimonial.id,
+          clientName: testimonial.clientName,
+          designation: testimonial.designation,
+          company: testimonial.company,
+          reviewContent: testimonial.reviewContent,
+          imageUrl: testimonial.image?.url ?? null,
+          imageAlt: testimonial.image?.altText ?? testimonial.clientName,
+          rating: testimonial.rating,
+          sortOrder: testimonial.sortOrder,
+        })),
+        pagination: result.pagination,
+      });
+    } catch (error) {
+      reportPublicError(req, res, error, "Public testimonial list failed");
+    }
+  });
+
+  router.get("/content/articles", async (req, res) => {
+    const parsed = articleListQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Invalid article filters." });
+      return;
+    }
+
+    try {
+      const result = await dependencies.listArticles(
+        queryWithStatus(parsed.data, "published"),
+        { publicOnly: true },
+      );
+      res.json({
+        items: result.items.map(publicArticleSummary),
+        pagination: result.pagination,
+      });
+    } catch (error) {
+      reportPublicError(req, res, error, "Public article list failed");
+    }
+  });
+
+  router.get("/content/articles/:slug", async (req, res) => {
+    const slug = req.params.slug;
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 180) {
+      res.status(400).json({ error: "Invalid article slug." });
+      return;
+    }
+
+    try {
+      const article = await dependencies.getArticleBySlug(slug);
+      if (!article) {
+        res.status(404).json({ error: "Article not found." });
+        return;
+      }
+      res.json({ article: publicArticleDetail(article) });
+    } catch (error) {
+      reportPublicError(req, res, error, "Public article read failed");
+    }
+  });
+
   router.get("/media/:id", async (req, res) => {
     if (!validId(req.params.id)) {
       res.status(400).json({ error: "Invalid media ID." });
@@ -240,6 +324,30 @@ export function createPublicContentRouter(
   });
 
   return router;
+}
+
+function publicArticleSummary(article: ArticleRecord) {
+  return {
+    id: article.id,
+    title: article.title,
+    slug: article.slug,
+    excerpt: article.excerpt,
+    coverImageUrl: article.coverImage?.url ?? null,
+    coverImageAlt: article.coverImage?.altText ?? article.title,
+    category: article.category,
+    tags: article.tags,
+    seoTitle: article.seoTitle,
+    seoDescription: article.seoDescription,
+    publishedAt: article.publishedAt,
+    displayOrder: article.displayOrder,
+  };
+}
+
+function publicArticleDetail(article: ArticleRecord) {
+  return {
+    ...publicArticleSummary(article),
+    content: article.content,
+  };
 }
 
 export default createPublicContentRouter();

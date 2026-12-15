@@ -8,6 +8,7 @@ import {
   Menu,
   ShieldCheck,
   Sparkles,
+  Star,
   UserRound,
   X,
 } from "lucide-react";
@@ -42,6 +43,7 @@ export function AdminLayout({
     { href: "/admin/projects", label: "Projects", icon: FolderKanban },
     { href: "/admin/services", label: "Services", icon: Layers3 },
     { href: "/admin/skills", label: "Skills", icon: Sparkles },
+    { href: "/admin/testimonials", label: "Testimonials", icon: Star },
     { href: "/admin/inquiries", label: "Contact inquiries", icon: Inbox },
   ];
   const currentTitle =

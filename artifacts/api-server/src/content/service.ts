@@ -9,19 +9,25 @@ import {
   sql,
 } from "drizzle-orm";
 import {
+  articles,
   mediaAssets,
   projectGalleryImages,
   projects,
   requireDb,
   services,
   skills,
+  testimonials,
   websiteSettings,
   insertProjectSchema,
   insertServiceSchema,
   insertSkillSchema,
+  insertTestimonialSchema,
   updateProjectSchema,
   updateServiceSchema,
   updateSkillSchema,
+  updateTestimonialSchema,
+  insertArticleSchema,
+  updateArticleSchema,
   upsertProfileSchema,
   type ProfileContentInput,
 } from "@workspace/db";
@@ -31,6 +37,7 @@ export type ContentStatus =
   | "all"
   | "published"
   | "draft"
+  | "archived"
   | "active"
   | "inactive";
 
@@ -90,6 +97,18 @@ export type SkillRecord = Omit<
   image: MediaReference | null;
 };
 
+export type TestimonialRecord = Omit<
+  typeof testimonials.$inferSelect,
+  "imageMediaId"
+> & {
+  imageMediaId: string | null;
+  image: MediaReference | null;
+};
+
+export type ArticleRecord = typeof articles.$inferSelect & {
+  coverImage: MediaReference | null;
+};
+
 export type ProfileRecord = ProfileContentInput & {
   profileImage: MediaReference | null;
   updatedAt: Date;
@@ -103,6 +122,12 @@ type ServiceCreate = z.infer<typeof insertServiceSchema>;
 type ServiceUpdate = z.infer<typeof updateServiceSchema>;
 type SkillCreate = z.infer<typeof insertSkillSchema>;
 type SkillUpdate = z.infer<typeof updateSkillSchema>;
+type TestimonialCreate = z.infer<typeof insertTestimonialSchema>;
+type TestimonialUpdate = z.infer<typeof updateTestimonialSchema>;
+type ArticleCreate = z.infer<typeof insertArticleSchema>;
+type ArticleUpdate = z.infer<typeof updateArticleSchema>;
+
+export type ArticleStatus = ArticleRecord["status"];
 
 const pageResult = <T>(
   items: T[],
@@ -203,6 +228,46 @@ function skillFilters(query: ContentListQuery, publicOnly: boolean) {
   return conditions.length ? and(...conditions) : undefined;
 }
 
+function testimonialFilters(query: ContentListQuery, publicOnly: boolean) {
+  const conditions = [];
+  if (publicOnly || query.status === "active") {
+    conditions.push(eq(testimonials.isVisible, true));
+  } else if (query.status === "inactive") {
+    conditions.push(eq(testimonials.isVisible, false));
+  }
+  if (query.search) {
+    const search = `%${query.search}%`;
+    conditions.push(
+      or(
+        ilike(testimonials.clientName, search),
+        ilike(testimonials.designation, search),
+        ilike(testimonials.company, search),
+        ilike(testimonials.reviewContent, search),
+      ),
+    );
+  }
+  return conditions.length ? and(...conditions) : undefined;
+}
+
+function articleFilters(query: ContentListQuery, publicOnly: boolean) {
+  const conditions = [];
+  if (publicOnly || query.status === "published") {
+    conditions.push(eq(articles.status, "published"));
+  } else if (query.status === "draft" || query.status === "archived") {
+    conditions.push(eq(articles.status, query.status));
+  }
+  if (query.category) {
+    conditions.push(eq(articles.category, query.category));
+  }
+  if (query.search) {
+    const search = `%${query.search}%`;
+    conditions.push(
+      or(ilike(articles.title, search), ilike(articles.excerpt, search)),
+    );
+  }
+  return conditions.length ? and(...conditions) : undefined;
+}
+
 async function attachProjectGallery(
   rows: Array<{
     project: typeof projects.$inferSelect;
@@ -256,7 +321,12 @@ async function attachProjectGallery(
 }
 
 async function countRows(
-  table: typeof projects | typeof services | typeof skills,
+  table:
+    | typeof projects
+    | typeof services
+    | typeof skills
+    | typeof testimonials
+    | typeof articles,
   where: ReturnType<typeof and>,
 ): Promise<number> {
   const [result] = await requireDb()
@@ -509,6 +579,250 @@ export async function deleteSkill(id: string): Promise<boolean> {
   return Boolean(deleted);
 }
 
+export async function listTestimonials(
+  query: ContentListQuery,
+  { publicOnly = false }: { publicOnly?: boolean } = {},
+): Promise<ContentPage<TestimonialRecord>> {
+  const database = requireDb();
+  const where = testimonialFilters(query, publicOnly);
+  const rows = await database
+    .select({ testimonial: testimonials, image: mediaAssets })
+    .from(testimonials)
+    .leftJoin(mediaAssets, eq(testimonials.imageMediaId, mediaAssets.id))
+    .where(where)
+    .orderBy(asc(testimonials.sortOrder), asc(testimonials.createdAt))
+    .limit(query.pageSize)
+    .offset((query.page - 1) * query.pageSize);
+  const total = await countRows(testimonials, where);
+  const mediaPath = publicOnly ? "/api/media" : "/api/admin/media";
+  return pageResult(
+    rows.map(({ testimonial, image }) => ({
+      ...testimonial,
+      image: mediaReference(image, mediaPath),
+    })),
+    total,
+    query,
+  );
+}
+
+export async function getTestimonial(
+  id: string,
+): Promise<TestimonialRecord | null> {
+  const rows = await requireDb()
+    .select({ testimonial: testimonials, image: mediaAssets })
+    .from(testimonials)
+    .leftJoin(mediaAssets, eq(testimonials.imageMediaId, mediaAssets.id))
+    .where(eq(testimonials.id, id))
+    .limit(1);
+  const [row] = rows;
+  return row
+    ? {
+        ...row.testimonial,
+        image: mediaReference(row.image, "/api/admin/media"),
+      }
+    : null;
+}
+
+export async function createTestimonial(
+  input: TestimonialCreate,
+): Promise<TestimonialRecord> {
+  const [created] = await requireDb()
+    .insert(testimonials)
+    .values(input)
+    .returning({ id: testimonials.id });
+  const testimonial = await getTestimonial(created.id);
+  if (!testimonial) {
+    throw new Error("Created testimonial could not be reloaded.");
+  }
+  return testimonial;
+}
+
+export async function updateTestimonial(
+  id: string,
+  input: TestimonialUpdate,
+): Promise<TestimonialRecord | null> {
+  const [updated] = await requireDb()
+    .update(testimonials)
+    .set({ ...input, updatedAt: new Date() })
+    .where(eq(testimonials.id, id))
+    .returning({ id: testimonials.id });
+  return updated ? getTestimonial(id) : null;
+}
+
+export async function deleteTestimonial(id: string): Promise<boolean> {
+  const [deleted] = await requireDb()
+    .delete(testimonials)
+    .where(eq(testimonials.id, id))
+    .returning({ id: testimonials.id });
+  return Boolean(deleted);
+}
+
+type ArticlePublishFields = Pick<
+  typeof articles.$inferSelect,
+  "title" | "excerpt" | "content" | "category"
+>;
+
+export function isArticlePublishable(article: ArticlePublishFields): boolean {
+  return (
+    article.title.trim().length >= 2 &&
+    article.excerpt.trim().length >= 10 &&
+    article.content.trim().length > 0 &&
+    article.category.trim().length > 0
+  );
+}
+
+export function resolveArticlePublishedAt(
+  previousStatus: ArticleStatus | null,
+  previousPublishedAt: Date | null,
+  nextStatus: ArticleStatus,
+  now = new Date(),
+): Date | null {
+  if (nextStatus !== "published") return null;
+  if (previousStatus === "published" && previousPublishedAt) {
+    return previousPublishedAt;
+  }
+  return now;
+}
+
+function invalidArticleContentError(): Error & { code: string } {
+  return Object.assign(
+    new Error("Published articles require a title, excerpt, content, and category."),
+    { code: "23514" },
+  );
+}
+
+export async function listArticles(
+  query: ContentListQuery,
+  { publicOnly = false }: { publicOnly?: boolean } = {},
+): Promise<ContentPage<ArticleRecord>> {
+  const database = requireDb();
+  const where = articleFilters(query, publicOnly);
+  const rows = await database
+    .select({ article: articles, coverImage: mediaAssets })
+    .from(articles)
+    .leftJoin(mediaAssets, eq(articles.coverMediaId, mediaAssets.id))
+    .where(where)
+    .orderBy(
+      asc(articles.displayOrder),
+      desc(articles.publishedAt),
+      desc(articles.createdAt),
+    )
+    .limit(query.pageSize)
+    .offset((query.page - 1) * query.pageSize);
+  const total = await countRows(articles, where);
+  const mediaPath = publicOnly ? "/api/media" : "/api/admin/media";
+  return pageResult(
+    rows.map(({ article, coverImage }) => ({
+      ...article,
+      coverImage: mediaReference(coverImage, mediaPath),
+    })),
+    total,
+    query,
+  );
+}
+
+export async function getArticle(
+  id: string,
+  mediaPath = "/api/admin/media",
+): Promise<ArticleRecord | null> {
+  const [row] = await requireDb()
+    .select({ article: articles, coverImage: mediaAssets })
+    .from(articles)
+    .leftJoin(mediaAssets, eq(articles.coverMediaId, mediaAssets.id))
+    .where(eq(articles.id, id))
+    .limit(1);
+  return row
+    ? {
+        ...row.article,
+        coverImage: mediaReference(row.coverImage, mediaPath),
+      }
+    : null;
+}
+
+export async function getPublicArticleBySlug(
+  slug: string,
+): Promise<ArticleRecord | null> {
+  const [row] = await requireDb()
+    .select({ article: articles, coverImage: mediaAssets })
+    .from(articles)
+    .leftJoin(mediaAssets, eq(articles.coverMediaId, mediaAssets.id))
+    .where(and(eq(articles.slug, slug), eq(articles.status, "published")))
+    .limit(1);
+  return row
+    ? {
+        ...row.article,
+        coverImage: mediaReference(row.coverImage, "/api/media"),
+      }
+    : null;
+}
+
+export async function createArticle(input: ArticleCreate): Promise<ArticleRecord> {
+  if (input.status === "published" && !isArticlePublishable(input)) {
+    throw invalidArticleContentError();
+  }
+  const now = new Date();
+  const [created] = await requireDb()
+    .insert(articles)
+    .values({
+      ...input,
+      publishedAt: resolveArticlePublishedAt(null, null, input.status, now),
+      updatedAt: now,
+    })
+    .returning({ id: articles.id });
+  const article = await getArticle(created.id);
+  if (!article) {
+    throw new Error("Created article could not be reloaded.");
+  }
+  return article;
+}
+
+export async function updateArticle(
+  id: string,
+  input: ArticleUpdate,
+): Promise<ArticleRecord | null> {
+  const database = requireDb();
+  const updated = await database.transaction(async (transaction) => {
+    const [existing] = await transaction
+      .select()
+      .from(articles)
+      .where(eq(articles.id, id))
+      .limit(1)
+      .for("update");
+    if (!existing) return false;
+
+    const next = { ...existing, ...input };
+    if (next.status === "published" && !isArticlePublishable(next)) {
+      throw invalidArticleContentError();
+    }
+
+    const now = new Date();
+    const [row] = await transaction
+      .update(articles)
+      .set({
+        ...input,
+        publishedAt: resolveArticlePublishedAt(
+          existing.status,
+          existing.publishedAt,
+          next.status,
+          now,
+        ),
+        updatedAt: now,
+      })
+      .where(eq(articles.id, id))
+      .returning({ id: articles.id });
+    return Boolean(row);
+  });
+  return updated ? getArticle(id) : null;
+}
+
+export async function deleteArticle(id: string): Promise<boolean> {
+  const [deleted] = await requireDb()
+    .delete(articles)
+    .where(eq(articles.id, id))
+    .returning({ id: articles.id });
+  return Boolean(deleted);
+}
+
 export async function getMediaAsset(id: string) {
   const [asset] = await requireDb()
     .select()
@@ -542,6 +856,16 @@ export async function getPublicMediaAsset(id: string) {
             select 1 from ${skills}
             where ${skills.imageMediaId} = ${mediaAssets.id}
               and ${skills.isActive} = true
+          )
+          or exists (
+            select 1 from ${testimonials}
+            where ${testimonials.imageMediaId} = ${mediaAssets.id}
+              and ${testimonials.isVisible} = true
+          )
+          or exists (
+            select 1 from ${articles}
+            where ${articles.coverMediaId} = ${mediaAssets.id}
+              and ${articles.status} = 'published'
           )
           or exists (
             select 1 from ${websiteSettings}

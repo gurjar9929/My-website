@@ -22,7 +22,7 @@ export function Process() {
   const scaleY = useTransform(scrollYProgress, [0, 1], [0, 1]);
 
   return (
-    <section id="process" className="py-24 lg:py-32 px-6 relative z-10 bg-muted/30">
+    <section id="process" className="py-24 lg:py-32 px-6 relative z-10 bg-muted/30 overflow-x-clip">
       <div className="max-w-7xl mx-auto">
         <motion.div
           initial={{ y: 30, opacity: 0 }}

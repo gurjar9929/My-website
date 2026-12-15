@@ -28,6 +28,8 @@ type FieldConfig = {
   kind?: "textarea" | "number" | "checkbox";
   required?: boolean;
   minLength?: number;
+  min?: number;
+  max?: number;
   placeholder?: string;
 };
 
@@ -51,6 +53,7 @@ const pageTitles: Record<AdminContentType, string> = {
   projects: "Projects",
   services: "Services",
   skills: "Skills",
+  testimonials: "Testimonials",
 };
 
 const fields: Record<AdminContentType, FieldConfig[]> = {
@@ -85,6 +88,15 @@ const fields: Record<AdminContentType, FieldConfig[]> = {
     { name: "sortOrder", label: "Sort order", kind: "number", required: true },
     { name: "isActive", label: "Active", kind: "checkbox" },
   ],
+  testimonials: [
+    { name: "clientName", label: "Client name", required: true, minLength: 2 },
+    { name: "designation", label: "Designation" },
+    { name: "company", label: "Company" },
+    { name: "reviewContent", label: "Testimonial", kind: "textarea", required: true, minLength: 10 },
+    { name: "rating", label: "Rating (1–5)", kind: "number", required: true, min: 1, max: 5 },
+    { name: "sortOrder", label: "Display order", kind: "number", required: true },
+    { name: "isVisible", label: "Active", kind: "checkbox" },
+  ],
 };
 
 function emptyForm(type: AdminContentType): FormValues {
@@ -116,14 +128,26 @@ function emptyForm(type: AdminContentType): FormValues {
       isActive: true,
     };
   }
+  if (type === "skills") {
+    return {
+      name: "",
+      category: "",
+      level: "0",
+      icon: "",
+      imageMediaId: "",
+      sortOrder: "0",
+      isActive: true,
+    };
+  }
   return {
-    name: "",
-    category: "",
-    level: "0",
-    icon: "",
+    clientName: "",
+    designation: "",
+    company: "",
+    reviewContent: "",
+    rating: "",
     imageMediaId: "",
     sortOrder: "0",
-    isActive: true,
+    isVisible: true,
   };
 }
 
@@ -186,7 +210,7 @@ function valuesFromItem(
     const value = item[key];
     if (typeof defaultValue === "boolean") {
       form[key] = asBoolean(value, defaultValue);
-    } else if (key === "sortOrder" || key === "level") {
+    } else if (key === "sortOrder" || key === "level" || key === "rating") {
       form[key] = asNumberString(value);
     } else if (key === "technologies" || key === "features") {
       form[key] = Array.isArray(value)
@@ -247,6 +271,18 @@ function payloadFromForm(
       sortOrder: number("sortOrder"),
     };
   }
+  if (type === "testimonials") {
+    return {
+      clientName: value("clientName"),
+      designation: nullableText("designation"),
+      company: nullableText("company"),
+      reviewContent: value("reviewContent"),
+      rating: number("rating"),
+      imageMediaId: mediaIds.imageId ?? null,
+      isVisible: value("isVisible"),
+      sortOrder: number("sortOrder"),
+    };
+  }
   return {
     name: value("name"),
     category: value("category"),
@@ -259,7 +295,13 @@ function payloadFromForm(
 }
 
 function itemTitle(type: AdminContentType, item: AdminContentItem): string {
-  return asString(item[type === "skills" ? "name" : "title"]) || "Untitled";
+  const key =
+    type === "skills"
+      ? "name"
+      : type === "testimonials"
+        ? "clientName"
+        : "title";
+  return asString(item[key]) || "Untitled";
 }
 
 function itemSummary(type: AdminContentType, item: AdminContentItem): string {
@@ -267,13 +309,13 @@ function itemSummary(type: AdminContentType, item: AdminContentItem): string {
     return asString(item.shortDescription) || asString(item.category);
   }
   if (type === "services") return asString(item.description);
+  if (type === "testimonials") return asString(item.reviewContent);
   return asString(item.category);
 }
 
 function itemIsActive(type: AdminContentType, item: AdminContentItem): boolean {
-  return type === "projects"
-    ? asBoolean(item.isPublished)
-    : asBoolean(item.isActive);
+  if (type === "projects") return asBoolean(item.isPublished);
+  return asBoolean(item[type === "testimonials" ? "isVisible" : "isActive"]);
 }
 
 function formatContentDate(value: unknown): string {
@@ -311,8 +353,8 @@ function AdminContentManagerContent({
   const [form, setForm] = useState<FormValues>(() => emptyForm(type));
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [thumbnailPreview, setThumbnailPreview] = useState("");
-  const [skillImageFile, setSkillImageFile] = useState<File | null>(null);
-  const [skillImagePreview, setSkillImagePreview] = useState("");
+  const [contentImageFile, setContentImageFile] = useState<File | null>(null);
+  const [contentImagePreview, setContentImagePreview] = useState("");
   const [gallery, setGallery] = useState<GalleryImage[]>([]);
 
   const loadContent = useCallback(async () => {
@@ -362,8 +404,8 @@ function AdminContentManagerContent({
     setForm(emptyForm(type));
     setThumbnailFile(null);
     setThumbnailPreview("");
-    setSkillImageFile(null);
-    setSkillImagePreview("");
+    setContentImageFile(null);
+    setContentImagePreview("");
     setGallery([]);
     setFormError("");
     setFormOpen(true);
@@ -374,8 +416,8 @@ function AdminContentManagerContent({
     setForm(valuesFromItem(type, item));
     setThumbnailFile(null);
     setThumbnailPreview(getNestedImage(item, "thumbnail"));
-    setSkillImageFile(null);
-    setSkillImagePreview(getNestedImage(item, "image"));
+    setContentImageFile(null);
+    setContentImagePreview(getNestedImage(item, "image"));
     setGallery(getGallery(item));
     setFormError("");
     setFormOpen(true);
@@ -385,7 +427,7 @@ function AdminContentManagerContent({
     setFormOpen(false);
     setEditingItem(null);
     setThumbnailFile(null);
-    setSkillImageFile(null);
+    setContentImageFile(null);
     setGallery([]);
   }
 
@@ -407,7 +449,7 @@ function AdminContentManagerContent({
     event.currentTarget.value = "";
   }
 
-  function handleSkillImageChange(event: ChangeEvent<HTMLInputElement>) {
+  function handleContentImageChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
     if (!file) return;
     if (!validImageFile(file)) {
@@ -416,8 +458,8 @@ function AdminContentManagerContent({
       return;
     }
     setFormError("");
-    setSkillImageFile(file);
-    setSkillImagePreview(URL.createObjectURL(file));
+    setContentImageFile(file);
+    setContentImagePreview(URL.createObjectURL(file));
     event.currentTarget.value = "";
   }
 
@@ -477,12 +519,12 @@ function AdminContentManagerContent({
             return uploaded.id;
           }),
         ).then((ids) => ids.filter(Boolean));
-      } else if (type === "skills") {
+      } else if (type === "skills" || type === "testimonials") {
         mediaIds.imageId = asString(form.imageMediaId) || null;
-        if (skillImageFile) {
+        if (contentImageFile) {
           const uploaded = await uploadAdminImage(
-            skillImageFile,
-            asString(form.name),
+            contentImageFile,
+            asString(form[type === "testimonials" ? "clientName" : "name"]),
             apiBaseUrl,
           );
           mediaIds.imageId = uploaded.id;
@@ -546,7 +588,15 @@ function AdminContentManagerContent({
           type="button"
         >
           <Plus aria-hidden="true" />
-          Add {type === "projects" ? "project" : type === "services" ? "service" : "skill"}
+          Add {
+            type === "projects"
+              ? "project"
+              : type === "services"
+                ? "service"
+                : type === "skills"
+                  ? "skill"
+                  : "testimonial"
+          }
         </button>
       </div>
 
@@ -618,7 +668,15 @@ function AdminContentManagerContent({
             <p className="admin-empty-state__description">
               {search || category || status !== "all"
                 ? "Try changing the search or filters."
-                : `Create your first ${type === "projects" ? "project" : type === "services" ? "service" : "skill"} to get started.`}
+                : `Create your first ${
+                    type === "projects"
+                      ? "project"
+                      : type === "services"
+                        ? "service"
+                        : type === "skills"
+                          ? "skill"
+                          : "testimonial"
+                  } to get started.`}
             </p>
           </div>
         ) : (
@@ -627,7 +685,7 @@ function AdminContentManagerContent({
               const image =
                 type === "projects"
                   ? getNestedImage(item, "thumbnail")
-                  : type === "skills"
+                  : type === "skills" || type === "testimonials"
                     ? getNestedImage(item, "image")
                     : "";
               return (
@@ -662,7 +720,9 @@ function AdminContentManagerContent({
                         ? asString(item.category)
                         : type === "skills"
                           ? `${asString(item.category)} · ${asNumberString(item.level)}%`
-                          : asString(item.slug)}
+                          : type === "testimonials"
+                            ? [asString(item.designation), asString(item.company)].filter(Boolean).join(" · ")
+                            : asString(item.slug)}
                       {" · "}
                       Created {formatContentDate(item.createdAt) || "—"}
                       {" · "}
@@ -732,7 +792,11 @@ function AdminContentManagerContent({
           <section
             aria-labelledby="admin-content-form-title"
             aria-modal="true"
-            className="admin-content-modal"
+            className={`admin-content-modal${
+              type === "testimonials" && !editingItem
+                ? " admin-content-modal--testimonial"
+                : ""
+            }`}
             role="dialog"
           >
             <div className="admin-content-modal__header">
@@ -741,7 +805,15 @@ function AdminContentManagerContent({
                   {editingItem ? "Update content" : "New content"}
                 </p>
                 <h2 className="admin-panel__title" id="admin-content-form-title">
-                  {editingItem ? "Edit" : "Create"} {type === "projects" ? "project" : type === "services" ? "service" : "skill"}
+                  {editingItem ? "Edit" : "Create"} {
+                    type === "projects"
+                      ? "project"
+                      : type === "services"
+                        ? "service"
+                        : type === "skills"
+                          ? "skill"
+                          : "testimonial"
+                  }
                 </h2>
               </div>
               <button
@@ -787,7 +859,8 @@ function AdminContentManagerContent({
                           />
                         ) : (
                           <input
-                            min={field.kind === "number" ? 0 : undefined}
+                            min={field.kind === "number" ? field.min ?? 0 : undefined}
+                            max={field.kind === "number" ? field.max : undefined}
                             minLength={field.minLength}
                             onChange={(event) => setValue(field.name, event.target.value)}
                             pattern={field.name === "slug" ? "[a-z0-9]+(?:-[a-z0-9]+)*" : undefined}
@@ -871,25 +944,29 @@ function AdminContentManagerContent({
                   </>
                 )}
 
-                {type === "skills" && (
+                {(type === "skills" || type === "testimonials") && (
                   <div className="admin-content-field admin-content-field--wide">
-                    <span>Skill image</span>
-                    {skillImagePreview && (
-                      <img alt="Skill image preview" className="admin-content-preview" src={skillImagePreview} />
+                    <span>{type === "testimonials" ? "Client profile image" : "Skill image"}</span>
+                    {contentImagePreview && (
+                      <img
+                        alt={type === "testimonials" ? "Client profile image preview" : "Skill image preview"}
+                        className="admin-content-preview"
+                        src={contentImagePreview}
+                      />
                     )}
                     <div className="admin-content-upload-row">
                       <input
                         accept="image/png,image/jpeg,image/webp"
-                        aria-label="Choose skill image"
-                        onChange={handleSkillImageChange}
+                        aria-label={type === "testimonials" ? "Choose client profile image" : "Choose skill image"}
+                        onChange={handleContentImageChange}
                         type="file"
                       />
-                      {skillImagePreview && (
+                      {contentImagePreview && (
                         <button
                           className="admin-content-text-button"
                           onClick={() => {
-                            setSkillImageFile(null);
-                            setSkillImagePreview("");
+                            setContentImageFile(null);
+                            setContentImagePreview("");
                             setValue("imageMediaId", "");
                           }}
                           type="button"

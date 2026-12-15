@@ -9,6 +9,10 @@ import { AdminRouteGuard } from "@/components/admin/admin-route-guard";
 import { AdminLayout } from "@/components/admin/admin-layout";
 import { useAdminAuth } from "@/components/admin/admin-auth-provider";
 import {
+  fetchAdminActivity,
+  type AdminActivityItem,
+} from "@/lib/admin-activity-api";
+import {
   fetchAdminInquiryStats,
   type AdminInquiryStats,
 } from "@/lib/admin-inquiries-api";
@@ -27,6 +31,10 @@ function AdminDashboardContent() {
   const [statsLoading, setStatsLoading] = useState(true);
   const [statsError, setStatsError] = useState("");
   const [refresh, setRefresh] = useState(0);
+  const [activity, setActivity] = useState<AdminActivityItem[]>([]);
+  const [activityLoading, setActivityLoading] = useState(true);
+  const [activityError, setActivityError] = useState("");
+  const [activityRefresh, setActivityRefresh] = useState(0);
 
   useEffect(() => {
     if (state.status !== "authenticated") return;
@@ -52,6 +60,31 @@ function AdminDashboardContent() {
       active = false;
     };
   }, [refresh, state.status]);
+
+  useEffect(() => {
+    if (state.status !== "authenticated") return;
+    let active = true;
+    setActivityLoading(true);
+    setActivityError("");
+    void fetchAdminActivity(apiBaseUrl)
+      .then((items) => {
+        if (active) setActivity(items);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setActivityError(
+          error instanceof Error
+            ? error.message
+            : "Unable to load recent activity.",
+        );
+      })
+      .finally(() => {
+        if (active) setActivityLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [activityRefresh, state.status]);
 
   if (state.status !== "authenticated") {
     return null;
@@ -143,15 +176,80 @@ function AdminDashboardContent() {
               <p className="admin-panel__subtitle">Portfolio updates and inquiries</p>
             </div>
           </div>
-          <div className="admin-empty-state">
-            <p className="admin-empty-state__title">
-              Activity feed is not available yet
-            </p>
-            <p className="admin-empty-state__description">
-              Inquiry totals above are live. A chronological activity feed is
-              not part of this dashboard yet.
-            </p>
-          </div>
+          {activityError && (
+            <div className="admin-alert admin-alert--error" role="alert">
+              {activityError}
+              <button
+                className="admin-content-retry"
+                onClick={() => setActivityRefresh((value) => value + 1)}
+                type="button"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+          {activityLoading ? (
+            <div className="admin-activity-loading" role="status">
+              <span className="admin-spinner" aria-hidden="true" />
+              Loading recent activity…
+            </div>
+          ) : activity.length > 0 ? (
+            <ol aria-label="Recent activity" className="admin-activity-list">
+              {activity.map((item) => {
+                const content = (
+                  <>
+                    <span className="admin-activity-item__icon">
+                      <Activity aria-hidden="true" />
+                    </span>
+                    <span className="admin-activity-item__content">
+                      <span className="admin-activity-item__title">
+                        {item.title}
+                      </span>
+                      <span className="admin-activity-item__detail">
+                        {item.detail}
+                      </span>
+                      <time
+                        className="admin-activity-item__time"
+                        dateTime={item.occurredAt}
+                      >
+                        {new Intl.DateTimeFormat(undefined, {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        }).format(new Date(item.occurredAt))}
+                      </time>
+                    </span>
+                  </>
+                );
+
+                return (
+                  <li key={item.id}>
+                    {item.href ? (
+                      <Link
+                        className="admin-activity-item"
+                        href={item.href}
+                      >
+                        {content}
+                      </Link>
+                    ) : (
+                      <div className="admin-activity-item">
+                        {content}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          ) : activityError ? null : (
+            <div className="admin-empty-state" role="status">
+              <p className="admin-empty-state__title">
+                No recent activity yet
+              </p>
+              <p className="admin-empty-state__description">
+                Activity will appear here when portfolio records are created
+                or updated.
+              </p>
+            </div>
+          )}
         </section>
 
         <section className="admin-account-panel">

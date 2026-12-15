@@ -1143,6 +1143,88 @@
   line-height: 1.65;
 }
 
+.admin-activity-loading {
+  display: flex;
+  min-height: 112px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #73808a;
+  font-size: 12px;
+}
+
+.admin-activity-list {
+  display: grid;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-activity-list li + li {
+  border-top: 1px solid #edf1f3;
+}
+
+.admin-activity-item {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  padding: 13px 2px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.admin-activity-item[href]:hover .admin-activity-item__title {
+  color: #087f72;
+}
+
+.admin-activity-item:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid #087f72;
+  outline-offset: 2px;
+}
+
+.admin-activity-item__icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid #e7ecef;
+  border-radius: 10px;
+  background: #f8fafb;
+  color: #087f72;
+}
+
+.admin-activity-item__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.admin-activity-item__content {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.admin-activity-item__title {
+  color: #314452;
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.admin-activity-item__detail {
+  color: #73808a;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.admin-activity-item__time {
+  color: #8a969f;
+  font-size: 10px;
+}
+
 .admin-account-panel {
   min-width: 0;
   padding: 20px;
@@ -1619,6 +1701,33 @@
   border-radius: 20px 20px 0 0;
   background: #fff;
   box-shadow: 0 25px 80px rgba(12, 31, 45, 0.22);
+}
+
+.admin-content-modal--testimonial {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.admin-content-modal--testimonial .admin-content-modal__header {
+  flex: 0 0 auto;
+}
+
+.admin-content-modal--testimonial .admin-content-form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.admin-content-modal--testimonial .admin-content-form__grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.admin-content-modal--testimonial .admin-content-form__actions {
+  flex: 0 0 auto;
 }
 
 .admin-content-modal__header {
