@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { motion, AnimatePresence, useScroll } from "framer-motion";
 import { Moon, Sun, Menu, X } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
 
 export function Navbar() {
   const { theme, setTheme } = useTheme();
+  const [location] = useLocation();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { scrollY } = useScroll();
@@ -28,6 +29,9 @@ export function Navbar() {
     { label: "Portfolio", href: "#portfolio" },
     { label: "Process", href: "#process" },
   ];
+  const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const sectionHref = (href: string) =>
+    location === "/" ? href : `${basePath}/${href}`;
 
   return (
     <>
@@ -47,27 +51,45 @@ export function Navbar() {
           }`}
         >
           {/* Logo */}
-          <button
-            onClick={scrollToTop}
-            className="flex items-center gap-2 group outline-none"
-            data-testid="link-home"
-          >
-            <span className="w-3 h-3 rounded-full bg-primary group-hover:scale-125 transition-transform" />
-            <span className="text-2xl font-black tracking-tighter">RAHUL.</span>
-          </button>
+          {location === "/" ? (
+            <button
+              onClick={scrollToTop}
+              className="flex items-center gap-2 group outline-none"
+              data-testid="link-home"
+            >
+              <span className="w-3 h-3 rounded-full bg-primary group-hover:scale-125 transition-transform" />
+              <span className="text-2xl font-black tracking-tighter">RAHUL.</span>
+            </button>
+          ) : (
+            <Link
+              href="/"
+              className="flex items-center gap-2 group outline-none"
+              data-testid="link-home"
+            >
+              <span className="w-3 h-3 rounded-full bg-primary group-hover:scale-125 transition-transform" />
+              <span className="text-2xl font-black tracking-tighter">RAHUL.</span>
+            </Link>
+          )}
 
           {/* Desktop Nav */}
           <nav className="hidden md:flex items-center gap-2">
             {navLinks.map((link) => (
               <a
                 key={link.label}
-                href={link.href}
+                href={sectionHref(link.href)}
                 className="text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-full px-4 py-2 transition-all"
                 data-testid={`link-${link.label.toLowerCase()}`}
               >
                 {link.label}
               </a>
             ))}
+            <Link
+              href="/blog"
+              className="text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-full px-4 py-2 transition-all"
+              data-testid="link-blog"
+            >
+              Blog
+            </Link>
           </nav>
 
           {/* Desktop Right */}
@@ -81,7 +103,7 @@ export function Navbar() {
               {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
             <a
-              href="#contact"
+              href={sectionHref("#contact")}
               className="bg-primary text-primary-foreground text-sm font-medium rounded-full px-6 py-2.5 hover:bg-[#C9471C] transition-colors shadow-lg shadow-[rgba(241,90,36,0.12)]"
               data-testid="link-hire-me"
             >
@@ -148,13 +170,21 @@ export function Navbar() {
                 {[...navLinks, { label: "Contact", href: "#contact" }].map((link) => (
                   <a
                     key={link.label}
-                    href={link.href}
+                    href={sectionHref(link.href)}
                     onClick={() => setMobileMenuOpen(false)}
                     className="text-2xl font-bold p-4 hover:bg-muted/50 rounded-2xl transition-colors"
                   >
                     {link.label}
                   </a>
                 ))}
+                <Link
+                  href="/blog"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="text-2xl font-bold p-4 hover:bg-muted/50 rounded-2xl transition-colors"
+                  data-testid="link-blog-mobile"
+                >
+                  Blog
+                </Link>
               </nav>
             </motion.div>
           </motion.div>

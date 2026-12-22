@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   FolderKanban,
+  FileText,
   Inbox,
   LayoutDashboard,
   Layers3,
@@ -44,6 +45,7 @@ export function AdminLayout({
     { href: "/admin/services", label: "Services", icon: Layers3 },
     { href: "/admin/skills", label: "Skills", icon: Sparkles },
     { href: "/admin/testimonials", label: "Testimonials", icon: Star },
+    { href: "/admin/articles", label: "Blog / Articles", icon: FileText },
     { href: "/admin/inquiries", label: "Contact inquiries", icon: Inbox },
   ];
   const currentTitle =

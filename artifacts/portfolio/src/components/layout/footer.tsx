@@ -1,12 +1,19 @@
 import { Github, Linkedin, Twitter } from "lucide-react";
+import { Link, useLocation } from "wouter";
 import { usePublicProfile } from "@/hooks/use-public-content";
 
 export function Footer() {
+  const [location] = useLocation();
   const { data: profile } = usePublicProfile();
   const githubHref = profile?.socialLinks.github || "#";
   const linkedinHref = profile?.socialLinks.linkedin || "#";
   const twitterHref = profile?.socialLinks.twitter || "#";
   const ownerName = profile?.name.trim() || "Rahul Gurjar";
+  const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const sectionHref = (section: string) =>
+    location === "/"
+      ? `#${section.toLowerCase()}`
+      : `${basePath}/#${section.toLowerCase()}`;
   return (
     <footer className="bg-[#050505] text-white py-16 lg:py-24 px-6 relative z-10 overflow-hidden border-t border-[#292929]">
       <div className="max-w-7xl mx-auto">
@@ -62,13 +69,21 @@ export function Footer() {
               {["About", "Services", "Portfolio", "Process"].map((item) => (
                 <li key={item}>
                   <a
-                    href={`#${item.toLowerCase()}`}
+                    href={sectionHref(item)}
                     className="text-white/60 hover:text-[#F15A24] transition-colors font-medium"
                   >
                     {item}
                   </a>
                 </li>
               ))}
+              <li>
+                <Link
+                  href="/blog"
+                  className="text-white/60 hover:text-[#F15A24] transition-colors font-medium"
+                >
+                  Blog
+                </Link>
+              </li>
             </ul>
           </div>
 

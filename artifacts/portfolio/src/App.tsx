@@ -11,6 +11,9 @@ import AdminDashboardPage from '@/pages/admin/dashboard';
 import AdminContentManagerPage from '@/pages/admin/content-manager';
 import AdminInquiriesPage from '@/pages/admin/inquiries';
 import AdminProfilePage from '@/pages/admin/profile';
+import AdminArticlesPage from '@/pages/admin/articles';
+import BlogPage from '@/pages/blog';
+import BlogArticlePage from '@/pages/blog-article';
 import { AdminAuthProvider } from '@/components/admin/admin-auth-provider';
 
 const queryClient = new QueryClient();
@@ -50,7 +53,10 @@ function Router() {
       <Route path="/admin/services" component={AdminServicesPage} />
       <Route path="/admin/skills" component={AdminSkillsPage} />
       <Route path="/admin/testimonials" component={AdminTestimonialsPage} />
+      <Route path="/admin/articles" component={AdminArticlesPage} />
       <Route path="/admin/inquiries" component={AdminInquiriesPage} />
+      <Route path="/blog/:slug" component={BlogArticlePage} />
+      <Route path="/blog" component={BlogPage} />
       <Route path="/" component={PublicHome} />
       <Route component={NotFound} />
     </Switch>
