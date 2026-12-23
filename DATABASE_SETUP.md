@@ -36,6 +36,27 @@ The ports are deliberately separate: `PORT=3001` is the API port and
 `FRONTEND_PORT=5000` is the Vite development/preview port. The frontend proxies
 `/api` to `http://127.0.0.1:3001` by default.
 
+## Contact API proxy and rate limiting
+
+`TRUST_PROXY_HOPS` controls which forwarded client address Express trusts.
+The default is `0`, which disables proxy trust. Set it to `1` only when the API
+is deployed behind exactly one explicitly trusted reverse proxy; do not expose
+the API directly to clients while proxy trust is enabled. The API uses
+`req.ip`, never an arbitrary forwarded header directly.
+
+`POST /api/contact` uses the existing `website_settings` table as a shared
+distributed rate-limit store. It stores per-IP event timestamps in a
+settings row and uses a PostgreSQL advisory lock to serialize updates across
+API instances. The first request for an IP snapshots recent
+`contact_inquiries` rows as a baseline, preserving the prior window's count
+without requiring a separate table or schema migration. The defaults allow 5
+submissions per IP within 15 minutes. Override them with
+`CONTACT_RATE_LIMIT_MAX` and `CONTACT_RATE_LIMIT_WINDOW_SECONDS`.
+
+Rate-limit storage failures fail closed: the API returns a sanitized HTTP 503
+response and does not accept the inquiry. A limit exceedance returns HTTP 429
+with a `Retry-After` header. The public request cannot supply the IP value.
+
 ## Start the Applications
 
 From the nested project root, copy `.env.example` to `.env` if local values are

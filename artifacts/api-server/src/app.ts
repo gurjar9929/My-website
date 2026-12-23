@@ -4,8 +4,11 @@ import pinoHttp from "pino-http";
 import cookieParser from "cookie-parser";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { parseTrustProxyHops } from "./lib/trust-proxy.ts";
 
 const app: Express = express();
+
+app.set("trust proxy", parseTrustProxyHops(process.env["TRUST_PROXY_HOPS"]));
 
 app.use(
   pinoHttp({
