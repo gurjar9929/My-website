@@ -37,17 +37,7 @@ function ProgressBar({
 
 export function Skills() {
   const liveContent = usePublicContent("skills");
-  const fallbackSkills = [
-    { id: "react", name: "React / Next.js", category: "Core Technologies", level: 90 },
-    { id: "javascript", name: "JavaScript / ES6+", category: "Core Technologies", level: 85 },
-    { id: "tailwind", name: "Tailwind CSS", category: "Core Technologies", level: 95 },
-    { id: "html-css", name: "HTML5 / CSS3", category: "Core Technologies", level: 98 },
-    { id: "wordpress", name: "WordPress & Elementor", category: "Tools & Platforms", level: 90 },
-    { id: "figma", name: "Figma (UI/UX)", category: "Tools & Platforms", level: 85 },
-    { id: "git", name: "Git & Version Control", category: "Tools & Platforms", level: 80 },
-    { id: "performance", name: "Performance Optimization", category: "Tools & Platforms", level: 88 },
-  ];
-  const skills = liveContent.status === "ready" ? liveContent.items : fallbackSkills;
+  const skills = liveContent.status === "ready" ? liveContent.items : [];
   const skillsByCategory = skills.reduce<Record<string, (typeof skills)[number][]>>(
     (groups, skill) => {
       (groups[skill.category] ??= []).push(skill);
@@ -91,9 +81,9 @@ export function Skills() {
                 )}
                 {skill.name}
               </span>
-            )) : (
+            )            ) : liveContent.status === "ready" ? (
               <p className="text-muted-foreground">Skills will appear here soon.</p>
-            )}
+            ) : null}
           </div>
         </motion.div>
 
@@ -144,9 +134,18 @@ export function Skills() {
         </p>
       )}
       {liveContent.status === "error" && (
-        <p className="mt-6 text-center text-sm text-muted-foreground" role="status">
-          Live skills are temporarily unavailable; showing the existing proficiency highlights.
-        </p>
+        <div className="mt-6 text-center" role="alert">
+          <p className="text-sm text-muted-foreground">
+            Live skills are temporarily unavailable.
+          </p>
+          <button
+            className="mt-4 rounded-full bg-primary px-5 py-2 text-primary-foreground"
+            onClick={liveContent.retry}
+            type="button"
+          >
+            Retry
+          </button>
+        </div>
       )}
     </section>
   );

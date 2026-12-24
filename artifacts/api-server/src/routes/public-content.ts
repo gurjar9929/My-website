@@ -161,6 +161,7 @@ export function createPublicContentRouter(
             altText: image.altText,
           })),
           liveUrl: project.liveUrl,
+          sourceUrl: project.sourceUrl,
           featured: project.featured,
           sortOrder: project.sortOrder,
         })),

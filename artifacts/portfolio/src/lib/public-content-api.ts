@@ -22,6 +22,7 @@ export type PublicProject = {
   thumbnailUrl: string | null;
   thumbnailAlt: string;
   liveUrl: string | null;
+  sourceUrl: string | null;
 };
 
 export type PublicService = {
@@ -103,7 +104,8 @@ export function isPublicProject(value: unknown): value is PublicProject {
     value.technologies.every((item) => typeof item === "string") &&
     isNullableString(value.thumbnailUrl) &&
     typeof value.thumbnailAlt === "string" &&
-    isNullableString(value.liveUrl)
+    isNullableString(value.liveUrl) &&
+    isNullableString(value.sourceUrl)
   );
 }
 

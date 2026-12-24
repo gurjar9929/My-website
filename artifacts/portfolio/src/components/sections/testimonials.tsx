@@ -3,59 +3,13 @@ import useEmblaCarousel from "embla-carousel-react";
 import { useCallback } from "react";
 import { Quote, Star, ChevronLeft, ChevronRight } from "lucide-react";
 import { usePublicContent } from "@/hooks/use-public-content";
-import {
-  resolveTestimonials,
-  type TestimonialCard,
-} from "@/lib/testimonial-display";
-
-const fallbackTestimonials: TestimonialCard[] = [
-  {
-    id: "fallback-sarah-jenkins",
-    quote: "Rahul completely transformed our digital presence. The new website is not only stunning but incredibly fast. Our conversion rates have improved by 40% since the redesign.",
-    name: "Sarah Jenkins",
-    role: "CEO, NexaCorp",
-    initials: "SJ",
-    imageUrl: null,
-    imageAlt: "Sarah Jenkins",
-    rating: 5,
-  },
-  {
-    id: "fallback-marcus-chen",
-    quote: "Working with Rahul was a seamless experience. He understood our vision perfectly and delivered a high-end, responsive site that our members love using.",
-    name: "Marcus Chen",
-    role: "Founder, Elevate Fitness",
-    initials: "MC",
-    imageUrl: null,
-    imageAlt: "Marcus Chen",
-    rating: 5,
-  },
-  {
-    id: "fallback-elena-rodriguez",
-    quote: "The attention to detail and technical expertise Rahul brought to our project was exceptional. He delivered ahead of schedule and the code quality is top-notch.",
-    name: "Elena Rodriguez",
-    role: "Marketing Director, Horizon Estate",
-    initials: "ER",
-    imageUrl: null,
-    imageAlt: "Elena Rodriguez",
-    rating: 5,
-  },
-  {
-    id: "fallback-david-thompson",
-    quote: "We needed a website that captured the ambiance of our restaurant. Rahul delivered exactly that, along with a custom reservation system that has streamlined our operations.",
-    name: "David Thompson",
-    role: "Owner, The Rustic Spoon",
-    initials: "DT",
-    imageUrl: null,
-    imageAlt: "David Thompson",
-    rating: 5,
-  }
-];
+import { resolveTestimonials } from "@/lib/testimonial-display";
 
 export function Testimonials() {
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, align: "start" });
   const liveContent = usePublicContent("testimonials");
-  const items = liveContent.status === "ready" ? liveContent.items : null;
-  const testimonials = resolveTestimonials(items, fallbackTestimonials);
+  const items = liveContent.status === "ready" ? liveContent.items : [];
+  const testimonials = resolveTestimonials(items, []);
 
   const scrollPrev = useCallback(() => {
     if (emblaApi) emblaApi.scrollPrev();
@@ -64,6 +18,9 @@ export function Testimonials() {
   const scrollNext = useCallback(() => {
     if (emblaApi) emblaApi.scrollNext();
   }, [emblaApi]);
+  if (liveContent.status === "ready" && testimonials.length === 0) {
+    return null;
+  }
 
   return (
     <section id="testimonials" className="py-24 lg:py-32 px-6 relative z-10 bg-muted/30">
@@ -78,7 +35,27 @@ export function Testimonials() {
           <h3 className="text-sm uppercase tracking-widest font-medium text-primary mb-4">Client Feedback</h3>
           <h2 className="text-4xl md:text-5xl font-black tracking-tighter">Hear from those who've trusted me</h2>
         </motion.div>
+        {liveContent.status === "error" && (
+          <div className="glass-card rounded-3xl p-10 text-center" role="alert">
+            <p className="text-muted-foreground">
+              Testimonials are temporarily unavailable.
+            </p>
+            <button
+              className="mt-4 rounded-full bg-primary px-5 py-2 text-primary-foreground"
+              onClick={liveContent.retry}
+              type="button"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+        {liveContent.status === "loading" && (
+          <p aria-live="polite" className="text-center text-muted-foreground">
+            Loading testimonials…
+          </p>
+        )}
 
+        {liveContent.status === "ready" && (
         <div className="relative pt-[10px] pb-[10px] pl-[0px] pr-[0px] mt-[0px] mb-[0px]">
           <div className="overflow-hidden" ref={emblaRef}>
             <div className="flex md:gap-8 pl-[0px] pr-[0px] pt-[30px] pb-[30px] gap-[32px]">
@@ -139,6 +116,7 @@ export function Testimonials() {
             </button>
           </div>
         </div>
+        )}
       </div>
     </section>
   );

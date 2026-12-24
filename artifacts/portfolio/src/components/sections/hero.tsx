@@ -2,6 +2,16 @@ import { motion } from "framer-motion";
 import { ArrowRight, Download, MessageCircle } from "lucide-react";
 import { usePublicProfile } from "@/hooks/use-public-content";
 
+function validHttpUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 export function Hero() {
   const { data: profile } = usePublicProfile();
 
@@ -12,13 +22,14 @@ export function Hero() {
   const subtitle =
     profile?.shortIntro.trim() ||
     "I'm Rahul Gurjar. I craft premium, award-winning digital experiences that elevate brands and captivate audiences.";
-  const resumeHref = profile?.resumeUrl || "#";
-  const hasResume = Boolean(profile?.resumeUrl);
+  const resumeHref = validHttpUrl(profile?.resumeUrl);
   const socialLinks = [
-    { label: "Github", href: profile?.socialLinks.github || "#" },
-    { label: "Linkedin", href: profile?.socialLinks.linkedin || "#" },
-    { label: "Twitter", href: profile?.socialLinks.twitter || "#" },
-  ];
+    { label: "Github", href: validHttpUrl(profile?.socialLinks.github) },
+    { label: "Linkedin", href: validHttpUrl(profile?.socialLinks.linkedin) },
+    { label: "Twitter", href: validHttpUrl(profile?.socialLinks.twitter) },
+  ].filter((social): social is { label: string; href: string } =>
+    Boolean(social.href),
+  );
   return (
     <section 
       id="top" 
@@ -92,16 +103,18 @@ export function Hero() {
             <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
           </a>
           
-          <a
-            href={resumeHref}
-            target={hasResume ? "_blank" : undefined}
-            rel={hasResume ? "noopener noreferrer" : undefined}
-            className="flex items-center justify-center gap-2 glass-card border-border/50 hover:border-primary/60 hover:bg-muted rounded-full h-14 px-8 font-medium w-full sm:w-auto transition-all text-foreground"
-            data-testid="link-hero-cv"
-          >
-            <Download className="w-5 h-5" />
-            Download CV
-          </a>
+          {resumeHref && (
+            <a
+              href={resumeHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 glass-card border-border/50 hover:border-primary/60 hover:bg-muted rounded-full h-14 px-8 font-medium w-full sm:w-auto transition-all text-foreground"
+              data-testid="link-hero-cv"
+            >
+              <Download className="w-5 h-5" />
+              Download CV
+            </a>
+          )}
           
           <a
             href="https://wa.me/919929886660?text=Hi%20Rahul%2C%20I%20would%20like%20to%20discuss%20a%20project"
@@ -126,8 +139,8 @@ export function Hero() {
             <a
               key={social.label}
               href={social.href}
-              target={social.href !== "#" ? "_blank" : undefined}
-              rel={social.href !== "#" ? "noopener noreferrer" : undefined}
+              target="_blank"
+              rel="noopener noreferrer"
               className="text-muted-foreground hover:text-foreground transition-colors text-sm uppercase tracking-widest font-medium"
             >
               {social.label}

@@ -26,6 +26,7 @@ test("fetches validated published content from the public API", async () => {
               thumbnailUrl: null,
               thumbnailAlt: "Portfolio project",
               liveUrl: null,
+              sourceUrl: null,
             },
           ],
         }),

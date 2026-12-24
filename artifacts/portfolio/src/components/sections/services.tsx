@@ -15,29 +15,6 @@ function getServiceIcon(name: string | null) {
   }
 }
 
-const staticServices = [
-  {
-    icon: PenTool,
-    title: "Design & UX",
-    items: ["Business Website Design", "Landing Page Design", "UI/UX Design", "Website Redesign"],
-  },
-  {
-    icon: Code2,
-    title: "Development",
-    items: ["Frontend Development", "Figma to HTML/React", "Responsive Development", "WordPress & Elementor"],
-  },
-  {
-    icon: Layout,
-    title: "Industry Specific",
-    items: ["Portfolio Websites", "Real Estate Websites", "Restaurant Websites", "School & Education"],
-  },
-  {
-    icon: Settings,
-    title: "Optimization",
-    items: ["Speed Optimization", "Basic SEO Optimization", "Website Maintenance", "Cross-Browser Testing"],
-  },
-];
-
 export function Services() {
   const liveContent = usePublicContent("services");
   const services =
@@ -47,7 +24,7 @@ export function Services() {
           icon: getServiceIcon(service.icon),
           items: service.features,
         }))
-      : staticServices;
+      : [];
 
   return (
     <section id="services" className="py-24 lg:py-32 px-6 relative z-10 bg-muted/30">
@@ -114,9 +91,18 @@ export function Services() {
           </p>
         )}
         {liveContent.status === "error" && (
-          <p className="mt-6 text-center text-sm text-muted-foreground" role="status">
-            Live services are temporarily unavailable; showing the existing service highlights.
-          </p>
+          <div className="mt-6 text-center" role="alert">
+            <p className="text-sm text-muted-foreground">
+              Live services are temporarily unavailable.
+            </p>
+            <button
+              className="mt-4 rounded-full bg-primary px-5 py-2 text-primary-foreground"
+              onClick={liveContent.retry}
+              type="button"
+            >
+              Retry
+            </button>
+          </div>
         )}
       </div>
     </section>

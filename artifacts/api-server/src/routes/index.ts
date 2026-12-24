@@ -1,11 +1,11 @@
 import { Router, type IRouter } from "express";
-import healthRouter from "./health";
-import { createContactRouter } from "./contact";
-import { createAdminAuthRouter } from "./admin-auth";
-import { createAdminInquiriesRouter } from "./admin-inquiries";
-import { createAdminActivityRouter } from "./admin-activity";
-import { createAdminContentRouter } from "./admin-content";
-import { createPublicContentRouter } from "./public-content";
+import healthRouter from "./health.ts";
+import { createContactRouter } from "./contact.ts";
+import { createAdminAuthRouter } from "./admin-auth.ts";
+import { createAdminInquiriesRouter } from "./admin-inquiries.ts";
+import { createAdminActivityRouter } from "./admin-activity.ts";
+import { createAdminContentRouter } from "./admin-content.ts";
+import { createPublicContentRouter } from "./public-content.ts";
 
 const router: IRouter = Router();
 

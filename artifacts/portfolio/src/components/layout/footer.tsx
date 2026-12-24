@@ -2,12 +2,22 @@ import { Github, Linkedin, Twitter } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { usePublicProfile } from "@/hooks/use-public-content";
 
+function validHttpUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 export function Footer() {
   const [location] = useLocation();
   const { data: profile } = usePublicProfile();
-  const githubHref = profile?.socialLinks.github || "#";
-  const linkedinHref = profile?.socialLinks.linkedin || "#";
-  const twitterHref = profile?.socialLinks.twitter || "#";
+  const githubHref = validHttpUrl(profile?.socialLinks.github);
+  const linkedinHref = validHttpUrl(profile?.socialLinks.linkedin);
+  const twitterHref = validHttpUrl(profile?.socialLinks.twitter);
   const ownerName = profile?.name.trim() || "Rahul Gurjar";
   const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
   const sectionHref = (section: string) =>
@@ -29,36 +39,36 @@ export function Footer() {
               Crafting premium digital experiences that merge exceptional design with flawless engineering.
             </p>
             <div className="flex items-center gap-4">
-              <a
+              {githubHref && <a
                 href={githubHref}
-                target={githubHref !== "#" ? "_blank" : undefined}
-                rel={githubHref !== "#" ? "noopener noreferrer" : undefined}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center hover:border-[#F15A24] hover:text-[#F15A24] transition-colors"
                 data-testid="link-github-footer"
                 aria-label="Github"
               >
                 <Github className="w-5 h-5" />
-              </a>
-              <a
+              </a>}
+              {linkedinHref && <a
                 href={linkedinHref}
-                target={linkedinHref !== "#" ? "_blank" : undefined}
-                rel={linkedinHref !== "#" ? "noopener noreferrer" : undefined}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center hover:border-[#F15A24] hover:text-[#F15A24] transition-colors"
                 data-testid="link-linkedin-footer"
                 aria-label="LinkedIn"
               >
                 <Linkedin className="w-5 h-5" />
-              </a>
-              <a
+              </a>}
+              {twitterHref && <a
                 href={twitterHref}
-                target={twitterHref !== "#" ? "_blank" : undefined}
-                rel={twitterHref !== "#" ? "noopener noreferrer" : undefined}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center hover:border-[#F15A24] hover:text-[#F15A24] transition-colors"
                 data-testid="link-twitter-footer"
                 aria-label="Twitter"
               >
                 <Twitter className="w-5 h-5" />
-              </a>
+              </a>}
             </div>
           </div>
 

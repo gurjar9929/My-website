@@ -107,14 +107,6 @@ export function Contact() {
             </div>
           </div>
 
-          {/* Map placeholder */}
-          <div className="w-full h-48 rounded-3xl border border-border/50 flex flex-col items-center justify-center bg-muted/20 relative overflow-hidden">
-            <div className="absolute inset-0 bg-[url('https://api.mapbox.com/styles/v1/mapbox/dark-v10/static/75.8189,26.9124,11/800x400?access_token=pk.eyJ1IjoiZXhhbXBsZSIsImEiOiJja3BvcTdueWowMWFzMnVwYjNvc2x2d3IzIn0.example')] bg-cover bg-center opacity-30 grayscale saturate-0 pointer-events-none" />
-            <MapPin className="w-8 h-8 text-primary mb-2 relative z-10" />
-            <div className="bg-background/80 backdrop-blur px-4 py-1.5 rounded-full text-sm font-medium border border-white/10 shadow-sm relative z-10">
-              Jaipur, India
-            </div>
-          </div>
         </motion.div>
 
         {/* Right Col - Form */}

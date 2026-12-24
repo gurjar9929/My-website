@@ -1,23 +1,20 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
 import { usePublicContent } from "@/hooks/use-public-content";
 
-const staticProjects = [
-  { id: 1, title: "Luxe Real Estate", category: "Real Estate", image: "/images/portfolio-real-estate.png", tech: "React, Tailwind, Framer" },
-  { id: 2, title: "Gourmet Dining", category: "Hospitality", image: "/images/portfolio-restaurant.png", tech: "Next.js, CMS, Tailwind" },
-  { id: 3, title: "FitLife Studio", category: "Business", image: "/images/portfolio-gym.png", tech: "React, CSS Modules" },
-  { id: 4, title: "Apex Construction", category: "Business", image: "/images/portfolio-construction.png", tech: "WordPress, Custom CSS" },
-  { id: 5, title: "Wanderlust Travel", category: "Business", image: "/images/portfolio-travel.png", tech: "React, Mapbox API" },
-  { id: 6, title: "Academix Portal", category: "Education", image: "/images/portfolio-school.png", tech: "Next.js, Radix UI" },
-  { id: 7, title: "Nexus Agency", category: "Agency", image: "/images/portfolio-agency.png", tech: "React, GSAP, Tailwind" },
-  { id: 8, title: "SaaS Launchpad", category: "Landing Page", image: "/images/portfolio-landing.png", tech: "HTML5, Tailwind, JS" },
-];
+function validHttpUrl(value: string | null): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:" ? value : null;
+  } catch {
+    return null;
+  }
+}
 
 export function Portfolio() {
   const [activeFilter, setActiveFilter] = useState("All");
-  const { toast } = useToast();
   const liveContent = usePublicContent("projects");
 
   const projects =
@@ -26,8 +23,10 @@ export function Portfolio() {
           ...project,
           image: project.thumbnailUrl ?? "",
           tech: project.technologies.join(", "),
+          liveUrl: validHttpUrl(project.liveUrl),
+          sourceUrl: validHttpUrl(project.sourceUrl),
         }))
-      : staticProjects;
+      : [];
 
   const projectCategories = [
     "All",
@@ -37,16 +36,6 @@ export function Portfolio() {
     activeFilter === "All"
       ? projects
       : projects.filter((project) => project.category === activeFilter);
-
-  const handleProjectClick = () => {
-    toast({
-      title: "Interested in this style?",
-      description: "This is a portfolio showcase item. Let's build yours!",
-    });
-    setTimeout(() => {
-      document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
-    }, 1000);
-  };
 
   return (
     <section id="portfolio" className="py-24 lg:py-32 px-6 relative z-10">
@@ -95,18 +84,32 @@ export function Portfolio() {
                 exit={{ scale: 0.9, opacity: 0 }}
                 transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
                 key={project.id}
-                className="flex flex-col group cursor-pointer"
-                onClick={handleProjectClick}
+                className="flex flex-col group"
                 data-testid={`card-portfolio-${project.id}`}
               >
                 <div className="rounded-[2rem] aspect-[16/10] glass-card p-2 relative overflow-hidden mb-6">
                   <div className="w-full h-full rounded-[1.5rem] overflow-hidden relative">
                     {project.image ? (
-                      <img
-                        src={project.image}
-                        alt={"thumbnailAlt" in project ? project.thumbnailAlt : project.title}
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                      />
+                      project.liveUrl ? (
+                        <a
+                          aria-label={`Open ${project.title} live project`}
+                          href={project.liveUrl}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                        >
+                          <img
+                            src={project.image}
+                            alt={project.thumbnailAlt}
+                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                          />
+                        </a>
+                      ) : (
+                        <img
+                          src={project.image}
+                          alt={project.thumbnailAlt}
+                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        />
+                      )
                     ) : (
                       <div
                         aria-label="Project image unavailable"
@@ -137,6 +140,16 @@ export function Portfolio() {
                   <h3 className="text-3xl font-bold tracking-tight group-hover:text-primary transition-colors">
                     {project.title}
                   </h3>
+                  {project.sourceUrl && (
+                    <a
+                      className="mt-4 inline-flex text-sm font-medium text-primary hover:underline"
+                      href={project.sourceUrl}
+                      rel="noopener noreferrer"
+                      target="_blank"
+                    >
+                      View source
+                    </a>
+                  )}
                 </div>
               </motion.div>
             ))}
@@ -153,9 +166,18 @@ export function Portfolio() {
           </p>
         )}
         {liveContent.status === "error" && (
-          <p className="mt-6 text-center text-sm text-muted-foreground" role="status">
-            Live projects are temporarily unavailable; showing the existing portfolio highlights.
-          </p>
+          <div className="mt-6 text-center" role="alert">
+            <p className="text-sm text-muted-foreground">
+              Live projects are temporarily unavailable.
+            </p>
+            <button
+              className="mt-4 rounded-full bg-primary px-5 py-2 text-primary-foreground"
+              onClick={liveContent.retry}
+              type="button"
+            >
+              Retry
+            </button>
+          </div>
         )}
       </div>
     </section>

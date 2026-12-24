@@ -2,13 +2,16 @@ import express, { type Express } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
 import cookieParser from "cookie-parser";
-import router from "./routes";
-import { logger } from "./lib/logger";
+import router from "./routes/index.ts";
+import { logger } from "./lib/logger.ts";
 import { parseTrustProxyHops } from "./lib/trust-proxy.ts";
+import { createSecurityHeadersMiddleware } from "./lib/security-headers.ts";
 
 const app: Express = express();
 
 app.set("trust proxy", parseTrustProxyHops(process.env["TRUST_PROXY_HOPS"]));
+app.disable("x-powered-by");
+app.use(createSecurityHeadersMiddleware());
 
 app.use(
   pinoHttp({

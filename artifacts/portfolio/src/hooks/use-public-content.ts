@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   fetchPublicContent,
@@ -19,6 +19,9 @@ type PublicContentState<T> =
   | { status: "loading"; items: [] }
   | { status: "ready"; items: T[] }
   | { status: "error"; items: []; message: string };
+type PublicContentResult<T> = PublicContentState<T> & {
+  retry: () => void;
+};
 
 type PublicItem =
   | PublicProject
@@ -35,23 +38,27 @@ function absoluteMediaUrl(url: string): string {
 
 export function usePublicContent(
   type: "projects",
-): PublicContentState<PublicProject>;
+): PublicContentResult<PublicProject>;
 export function usePublicContent(
   type: "services",
-): PublicContentState<PublicService>;
+): PublicContentResult<PublicService>;
 export function usePublicContent(
   type: "skills",
-): PublicContentState<PublicSkill>;
+): PublicContentResult<PublicSkill>;
 export function usePublicContent(
   type: "testimonials",
-): PublicContentState<PublicTestimonial>;
+): PublicContentResult<PublicTestimonial>;
 export function usePublicContent(
   type: PublicContentType,
-): PublicContentState<PublicItem> {
+): PublicContentResult<PublicItem> {
   const [state, setState] = useState<PublicContentState<PublicItem>>({
     status: "loading",
     items: [],
   });
+  const [retryVersion, setRetryVersion] = useState(0);
+  const retry = useCallback(() => {
+    setRetryVersion((version) => version + 1);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -103,9 +110,9 @@ export function usePublicContent(
     return () => {
       active = false;
     };
-  }, [type]);
+  }, [retryVersion, type]);
 
-  return state;
+  return { ...state, retry };
 }
 
 export function usePublicProfile() {
