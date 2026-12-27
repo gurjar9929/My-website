@@ -1,8 +1,15 @@
 import { useEffect, useState } from "react";
 import {
   Activity,
+  Briefcase,
+  ChevronRight,
+  FolderKanban,
+  Image,
   Inbox,
+  Layers3,
   ShieldCheck,
+  Sparkles,
+  UserRound,
 } from "lucide-react";
 import { Link } from "wouter";
 import { AdminRouteGuard } from "@/components/admin/admin-route-guard";
@@ -24,6 +31,30 @@ const inquiryMetrics = [
   { key: "replied", label: "Replied", icon: Activity },
   { key: "archived", label: "Archived", icon: ShieldCheck },
 ] as const;
+
+function getActivityIcon(kind: AdminActivityItem["kind"]) {
+  switch (kind) {
+    case "project_created":
+    case "project_updated":
+      return FolderKanban;
+    case "media_uploaded":
+      return Image;
+    case "profile_saved":
+    case "profile_updated":
+      return UserRound;
+    case "inquiry_received":
+    case "inquiry_updated":
+      return Inbox;
+    case "service_created":
+    case "service_updated":
+      return Briefcase;
+    case "skill_created":
+    case "skill_updated":
+      return Sparkles;
+    default:
+      return Activity;
+  }
+}
 
 function AdminDashboardContent() {
   const { state } = useAdminAuth();
@@ -196,10 +227,11 @@ function AdminDashboardContent() {
           ) : activity.length > 0 ? (
             <ol aria-label="Recent activity" className="admin-activity-list">
               {activity.map((item) => {
+                const ActivityIcon = getActivityIcon(item.kind);
                 const content = (
                   <>
                     <span className="admin-activity-item__icon">
-                      <Activity aria-hidden="true" />
+                      <ActivityIcon aria-hidden="true" />
                     </span>
                     <span className="admin-activity-item__content">
                       <span className="admin-activity-item__title">
@@ -218,6 +250,12 @@ function AdminDashboardContent() {
                         }).format(new Date(item.occurredAt))}
                       </time>
                     </span>
+                    {item.href && (
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="admin-activity-item__chevron"
+                      />
+                    )}
                   </>
                 );
 

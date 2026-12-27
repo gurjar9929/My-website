@@ -40,12 +40,12 @@ export function AdminLayout({
   const [logoutError, setLogoutError] = useState("");
   const navigationItems = [
     { href: "/admin/dashboard", label: "Overview", icon: LayoutDashboard },
-    { href: "/admin/profile", label: "Profile / About", icon: UserRound },
+    { href: "/admin/profile", label: "Profile", icon: UserRound },
     { href: "/admin/projects", label: "Projects", icon: FolderKanban },
     { href: "/admin/services", label: "Services", icon: Layers3 },
     { href: "/admin/skills", label: "Skills", icon: Sparkles },
     { href: "/admin/testimonials", label: "Testimonials", icon: Star },
-    { href: "/admin/articles", label: "Blog / Articles", icon: FileText },
+    { href: "/admin/articles", label: "Blog", icon: FileText },
     { href: "/admin/inquiries", label: "Contact inquiries", icon: Inbox },
   ];
   const currentTitle =
