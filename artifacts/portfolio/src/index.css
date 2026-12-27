@@ -2724,6 +2724,11 @@
   gap: 20px;
 }
 
+.admin-profile-status-badge {
+  min-height: 36px;
+  font-size: 12px;
+}
+
 .admin-profile-header-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2746,14 +2751,52 @@
 
 .admin-profile-section-grid {
   display: grid;
+  min-width: 0;
   gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
   margin-top: 16px;
 }
 
 .admin-profile-two-col {
   display: grid;
+  min-width: 0;
   gap: 16px;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.admin-profile-two-col > .admin-content-field {
+  min-width: 0;
+}
+
+.admin-profile-availability-row {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 16px;
+}
+
+.admin-profile-availability-row > .admin-content-checkbox {
+  max-width: 100%;
+}
+
+.admin-profile-availability-row > .admin-content-field {
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.admin-profile-section-grid .admin-content-field > input,
+.admin-profile-section-grid .admin-content-field > textarea {
+  border-radius: var(--admin-radius-control);
+}
+
+.admin-profile-section-grid .admin-content-field > textarea {
+  overflow-wrap: anywhere;
+}
+
+.admin-content-field > input.admin-profile-experience-years {
+  width: 96px;
+  max-width: 100%;
 }
 
 .admin-profile-image-box {
@@ -2763,14 +2806,14 @@
   gap: 16px;
   padding: 14px;
   border: 1px dashed #d5dfe4;
-  border-radius: 14px;
+  border-radius: var(--admin-radius-inset);
   background: #f9fbfc;
 }
 
 .admin-profile-image-preview {
   width: 96px;
   height: 120px;
-  border-radius: 12px;
+  border-radius: var(--admin-radius-inset);
   object-fit: cover;
   border: 1px solid #dfe6ea;
   background: #eef2f5;
@@ -2780,7 +2823,7 @@
 .admin-profile-image-placeholder {
   width: 96px;
   height: 120px;
-  border-radius: 12px;
+  border-radius: var(--admin-radius-inset);
   border: 1px solid #dfe6ea;
   background: #eef2f5;
   color: #7b8d98;
@@ -2797,11 +2840,18 @@
   flex: 1 1 220px;
 }
 
+.admin-profile-image-controls .admin-content-upload-row,
+.admin-profile-image-controls input[type="file"] {
+  min-width: 0;
+  width: 100%;
+}
+
 .admin-profile-help {
   margin: 0;
   color: #62737f;
   font-size: 12px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .admin-profile-field-error {
@@ -2822,7 +2872,7 @@
   grid-template-columns: 1fr;
   padding: 12px;
   border: 1px solid #e4ecef;
-  border-radius: 12px;
+  border-radius: var(--admin-radius-inset);
   background: #fafcfd;
 }
 
@@ -2831,7 +2881,7 @@
   min-height: 40px;
   padding: 0 10px;
   border: 1px solid #d5dfe4;
-  border-radius: 10px;
+  border-radius: var(--admin-radius-control);
   background: #ffffff;
   color: #1c2c38;
   font: inherit;
@@ -2849,7 +2899,7 @@
   gap: 12px;
   padding: 14px 18px;
   border: 1px solid #dfe7eb;
-  border-radius: 16px;
+  border-radius: var(--admin-radius-panel);
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(8px);
   box-shadow: 0 12px 28px rgba(17, 34, 48, 0.08);
@@ -2857,9 +2907,21 @@
 
 .admin-profile-footer-bar__actions {
   display: flex;
+  min-width: 0;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
+}
+
+.admin-profile-footer-bar__status {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.admin-profile-footer-bar__actions .admin-button {
+  padding-inline: 16px;
+  white-space: nowrap;
 }
 
 @media (min-width: 680px) {
@@ -2870,6 +2932,21 @@
   .admin-profile-stat-row {
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) auto;
     align-items: end;
+  }
+}
+
+@media (max-width: 479px) {
+  .admin-profile-footer-bar {
+    align-items: stretch;
+  }
+
+  .admin-profile-footer-bar__status,
+  .admin-profile-footer-bar__actions {
+    flex-basis: 100%;
+  }
+
+  .admin-profile-footer-bar__actions .admin-button {
+    flex: 1 1 140px;
   }
 }
 

@@ -365,7 +365,7 @@ function AdminProfileContent() {
               Unsaved changes
             </span>
           )}
-          <span className="admin-dashboard__badge">
+          <span className="admin-dashboard__badge admin-profile-status-badge">
             {form.isPublished ? "Published" : "Draft / Fallback active"}
           </span>
         </div>
@@ -533,7 +533,7 @@ function AdminProfileContent() {
                 </div>
               </div>
 
-              <div className="admin-profile-two-col">
+              <div className="admin-profile-availability-row">
                 <label className="admin-content-checkbox">
                   <input
                     checked={form.isAvailable}
@@ -724,6 +724,7 @@ function AdminProfileContent() {
                   </label>
                   <input
                     aria-invalid={Boolean(fieldErrors.experienceYears)}
+                    className="admin-profile-experience-years"
                     id="profile-experience-years"
                     min={0}
                     max={80}
@@ -915,28 +916,30 @@ function AdminProfileContent() {
             </div>
 
             <div className="admin-profile-section-grid">
-              <div className="admin-content-field">
-                <label
-                  className="admin-field__label"
-                  htmlFor="profile-resume-url"
-                >
-                  Resume / CV URL
-                </label>
-                <input
-                  aria-invalid={Boolean(fieldErrors.resumeUrl)}
-                  id="profile-resume-url"
-                  onChange={(event) =>
-                    updateField("resumeUrl", event.currentTarget.value)
-                  }
-                  placeholder="https://example.com/resume.pdf"
-                  type="url"
-                  value={form.resumeUrl}
-                />
-                {fieldErrors.resumeUrl && (
-                  <p className="admin-profile-field-error">
-                    {fieldErrors.resumeUrl}
-                  </p>
-                )}
+              <div className="admin-profile-two-col">
+                <div className="admin-content-field">
+                  <label
+                    className="admin-field__label"
+                    htmlFor="profile-resume-url"
+                  >
+                    Resume / CV URL
+                  </label>
+                  <input
+                    aria-invalid={Boolean(fieldErrors.resumeUrl)}
+                    id="profile-resume-url"
+                    onChange={(event) =>
+                      updateField("resumeUrl", event.currentTarget.value)
+                    }
+                    placeholder="https://example.com/resume.pdf"
+                    type="url"
+                    value={form.resumeUrl}
+                  />
+                  {fieldErrors.resumeUrl && (
+                    <p className="admin-profile-field-error">
+                      {fieldErrors.resumeUrl}
+                    </p>
+                  )}
+                </div>
               </div>
 
               <div className="admin-profile-two-col">
@@ -1098,7 +1101,7 @@ function AdminProfileContent() {
           </section>
 
           <div className="admin-profile-footer-bar">
-            <p className="admin-profile-help">
+            <p className="admin-profile-help admin-profile-footer-bar__status">
               {isDirty
                 ? "You have unsaved changes."
                 : savedRecord
