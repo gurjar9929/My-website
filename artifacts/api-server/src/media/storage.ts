@@ -1,6 +1,8 @@
+
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { v2 as cloudinary } from "cloudinary";
 
 const imageFormats = {
   "image/jpeg": { extension: "jpg" },
@@ -9,6 +11,7 @@ const imageFormats = {
 } as const;
 
 export type SupportedImageMime = keyof typeof imageFormats;
+export type StorageProvider = "local" | "cloudinary";
 
 export const maxImageBytes = 5 * 1024 * 1024;
 
@@ -18,6 +21,8 @@ export type StoredImage = {
   fileName: string;
   mimeType: SupportedImageMime;
   sizeBytes: number;
+  storageProvider: StorageProvider;
+  publicUrl: string;
 };
 
 const objectKeyPattern =
@@ -28,45 +33,58 @@ function isSupportedMime(value: string): value is SupportedImageMime {
 }
 
 export function validateImageBuffer(
-  body: unknown,
+  body: Buffer,
   mimeType: string,
 ): { buffer: Buffer; mimeType: SupportedImageMime } | null {
-  if (!Buffer.isBuffer(body) || body.length === 0 || body.length > maxImageBytes) {
-    return null;
-  }
-  if (!isSupportedMime(mimeType)) {
+  if (!Buffer.isBuffer(body) || !isSupportedMime(mimeType)) {
     return null;
   }
 
-  const isPng =
-    mimeType === "image/png" &&
-    body.length >= 8 &&
-    body.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-  const isJpeg =
-    mimeType === "image/jpeg" &&
-    body.length >= 3 &&
-    body[0] === 0xff &&
-    body[1] === 0xd8 &&
-    body[2] === 0xff;
-  const isWebp =
+  if (body.length === 0 || body.length > maxImageBytes) {
+    return null;
+  }
+
+  const signatures: Record<SupportedImageMime, number[]> = {
+    "image/png": [137, 80, 78, 71, 13, 10, 26, 10],
+    "image/jpeg": [255, 216, 255],
+    "image/webp": [82, 73, 70, 70],
+  };
+
+  const signature = signatures[mimeType];
+
+  if (!signature.every((byte, index) => body[index] === byte)) {
+    return null;
+  }
+
+  if (
     mimeType === "image/webp" &&
-    body.length >= 12 &&
-    body.toString("ascii", 0, 4) === "RIFF" &&
-    body.toString("ascii", 8, 12) === "WEBP";
-
-  if (!isPng && !isJpeg && !isWebp) {
+    body.toString("ascii", 8, 12) !== "WEBP"
+  ) {
     return null;
   }
 
   return { buffer: body, mimeType };
 }
 
+export function getStorageProvider(
+  value = process.env["MEDIA_STORAGE_PROVIDER"],
+): StorageProvider {
+  const provider = value?.trim().toLowerCase() || "local";
+
+  if (provider !== "local" && provider !== "cloudinary") {
+    throw new Error("MEDIA_STORAGE_PROVIDER must be local or cloudinary.");
+  }
+
+  return provider;
+}
+
 export function resolveStorageDirectory(
   configuredDirectory: string | undefined,
   workingDirectory: string,
-  nodeEnv = process.env["NODE_ENV"],
+  nodeEnv = process.env.NODE_ENV,
 ): string {
   const configuredPath = configuredDirectory?.trim();
+
   if (
     nodeEnv === "production" &&
     (!configuredPath || !path.isAbsolute(configuredPath))
@@ -95,37 +113,145 @@ function resolveObjectPath(
   }
 
   const targetPath = path.resolve(directory, objectKey);
+
   if (path.dirname(targetPath) !== directory) {
     throw new Error("Stored media path is outside the configured directory.");
   }
+
   return targetPath;
+}
+
+function configureCloudinary(): void {
+  const cloudName = process.env["CLOUDINARY_CLOUD_NAME"]?.trim();
+  const apiKey = process.env["CLOUDINARY_API_KEY"]?.trim();
+  const apiSecret = process.env["CLOUDINARY_API_SECRET"]?.trim();
+
+  if (!cloudName || !apiKey || !apiSecret) {
+    throw new Error(
+      "Cloudinary storage requires CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET.",
+    );
+  }
+
+  cloudinary.config({
+    cloud_name: cloudName,
+    api_key: apiKey,
+    api_secret: apiSecret,
+    secure: true,
+  });
+}
+
+async function uploadToCloudinary(
+  buffer: Buffer,
+  id: string,
+  extension: string,
+): Promise<{ objectKey: string; publicUrl: string }> {
+  configureCloudinary();
+
+  const publicId = `portfolio/${id}`;
+
+  return new Promise((resolve, reject) => {
+    const upload = cloudinary.uploader.upload_stream(
+      {
+        public_id: publicId,
+        resource_type: "image",
+        format: extension,
+        overwrite: false,
+      },
+      (error, result) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        if (!result?.secure_url || !result.public_id) {
+          reject(new Error("Cloudinary did not return a valid image URL."));
+          return;
+        }
+
+        resolve({
+          objectKey: result.public_id,
+          publicUrl: result.secure_url,
+        });
+      },
+    );
+
+    upload.end(buffer);
+  });
 }
 
 export async function storeImage(
   buffer: Buffer,
   mimeType: SupportedImageMime,
 ): Promise<StoredImage> {
+  if (!isSupportedMime(mimeType)) {
+    throw new Error("Unsupported image MIME type.");
+  }
+
+  if (buffer.length === 0 || buffer.length > maxImageBytes) {
+    throw new Error("Image size is invalid.");
+  }
+
   const id = randomUUID();
   const extension = imageFormats[mimeType].extension;
-  const objectKey = `${id}.${extension}`;
+  const fileName = `${id}.${extension}`;
+  const provider = getStorageProvider();
+
+  if (provider === "cloudinary") {
+    const uploaded = await uploadToCloudinary(buffer, id, extension);
+
+    return {
+      id,
+      objectKey: uploaded.objectKey,
+      fileName,
+      mimeType,
+      sizeBytes: buffer.length,
+      storageProvider: "cloudinary",
+      publicUrl: uploaded.publicUrl,
+    };
+  }
+
+  const objectKey = fileName;
   const directory = getStorageDirectory();
   const targetPath = resolveObjectPath(objectKey, directory);
 
   await mkdir(directory, { recursive: true });
   await writeFile(targetPath, buffer, { flag: "wx" });
+
   return {
     id,
     objectKey,
-    fileName: objectKey,
+    fileName,
     mimeType,
     sizeBytes: buffer.length,
+    storageProvider: "local",
+    publicUrl: `/api/media/${id}`,
   };
 }
 
-export async function readStoredImage(objectKey: string): Promise<Buffer> {
+export async function readStoredImage(
+  objectKey: string,
+): Promise<Buffer> {
   return readFile(resolveObjectPath(objectKey));
 }
 
-export async function removeStoredImage(objectKey: string): Promise<void> {
-  await unlink(resolveObjectPath(objectKey));
+export async function removeStoredImage(
+  objectKey: string,
+  provider: StorageProvider = "local",
+): Promise<void> {
+  if (provider === "cloudinary") {
+    configureCloudinary();
+
+    const result = await cloudinary.uploader.destroy(objectKey, {
+      resource_type: "image",
+      invalidate: true,
+    });
+
+    if (result.result !== "ok" && result.result !== "not found") {
+      throw new Error("Cloudinary image cleanup failed.");
+    }
+
+    return;
+  }
+
+  return unlink(resolveObjectPath(objectKey));
 }

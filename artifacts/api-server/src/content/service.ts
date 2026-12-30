@@ -143,6 +143,7 @@ const pageResult = <T>(
   },
 });
 
+
 function mediaReference(
   asset: typeof mediaAssets.$inferSelect | null,
   mediaPath: string,
@@ -150,13 +151,18 @@ function mediaReference(
   if (!asset) {
     return null;
   }
+
   return {
     id: asset.id,
     altText: asset.altText,
     mimeType: asset.mimeType,
-    url: `${mediaPath}/${asset.id}`,
+    url:
+      asset.storageProvider === "cloudinary"
+        ? asset.publicUrl
+        : `${mediaPath}/${asset.id}`,
   };
 }
+
 
 function projectFilters(query: ContentListQuery, publicOnly: boolean) {
   const conditions = [];
@@ -306,7 +312,10 @@ async function attachProjectGallery(
       id: asset.id,
       altText: gallery.altText ?? asset.altText,
       mimeType: asset.mimeType,
-      url: `${mediaPath}/${asset.id}`,
+      url:
+        asset.storageProvider === "cloudinary"
+          ? asset.publicUrl
+          : `${mediaPath}/${asset.id}`,
       sortOrder: gallery.sortOrder,
     });
     galleryByProject.set(gallery.projectId, images);
@@ -617,9 +626,9 @@ export async function getTestimonial(
   const [row] = rows;
   return row
     ? {
-        ...row.testimonial,
-        image: mediaReference(row.image, "/api/admin/media"),
-      }
+      ...row.testimonial,
+      image: mediaReference(row.image, "/api/admin/media"),
+    }
     : null;
 }
 
@@ -733,9 +742,9 @@ export async function getArticle(
     .limit(1);
   return row
     ? {
-        ...row.article,
-        coverImage: mediaReference(row.coverImage, mediaPath),
-      }
+      ...row.article,
+      coverImage: mediaReference(row.coverImage, mediaPath),
+    }
     : null;
 }
 
@@ -750,9 +759,9 @@ export async function getPublicArticleBySlug(
     .limit(1);
   return row
     ? {
-        ...row.article,
-        coverImage: mediaReference(row.coverImage, "/api/media"),
-      }
+      ...row.article,
+      coverImage: mediaReference(row.coverImage, "/api/media"),
+    }
     : null;
 }
 
@@ -880,6 +889,7 @@ export async function getPublicMediaAsset(id: string) {
   return asset ?? null;
 }
 
+
 export async function createMediaAsset(input: {
   id: string;
   adminUserId: string;
@@ -889,18 +899,22 @@ export async function createMediaAsset(input: {
   sizeBytes: number;
   objectKey: string;
   altText: string | null;
+  storageProvider: "local" | "cloudinary";
+  publicUrl: string;
 }) {
+  const { adminUserId, ...mediaInput } = input;
+
   const [asset] = await requireDb()
     .insert(mediaAssets)
     .values({
-      ...input,
-      uploadedByAdminId: input.adminUserId,
-      storageProvider: "local",
-      publicUrl: `/api/media/${input.id}`,
+      ...mediaInput,
+      uploadedByAdminId: adminUserId,
     })
     .returning();
+
   return asset;
 }
+
 
 export async function getProfile(
   options: { publicOnly?: boolean } = {},

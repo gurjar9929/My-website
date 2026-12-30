@@ -151,9 +151,9 @@ function safeDatabaseError(
 ): void {
   const code =
     typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    typeof error.code === "string"
+      error !== null &&
+      "code" in error &&
+      typeof error.code === "string"
       ? error.code
       : undefined;
   req.log.error(
@@ -557,6 +557,8 @@ export function createAdminContentRouter(
           sizeBytes: stored.sizeBytes,
           objectKey: stored.objectKey,
           altText: altTextValue?.trim() || null,
+          storageProvider: stored.storageProvider,
+          publicUrl: stored.publicUrl,
         });
         res.status(201).json({
           media: {
@@ -571,7 +573,7 @@ export function createAdminContentRouter(
       } catch (error) {
         if (stored) {
           try {
-            await dependencies.removeImage(stored.objectKey);
+            await dependencies.removeImage(stored.objectKey, stored.storageProvider);
           } catch (cleanupError) {
             req.log.error(
               {
@@ -598,10 +600,17 @@ export function createAdminContentRouter(
 
     try {
       const asset = await dependencies.getMedia(id);
-      if (!asset || asset.storageProvider !== "local") {
+
+      if (!asset) {
         res.status(404).json({ error: "Image not found." });
         return;
       }
+
+      if (asset.storageProvider === "cloudinary") {
+        res.redirect(302, asset.publicUrl);
+        return;
+      }
+
       const image = await dependencies.readImage(asset.objectKey);
       sendImage(res, image, asset.mimeType, false);
     } catch (error) {
