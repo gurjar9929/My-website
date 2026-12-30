@@ -309,10 +309,17 @@ export function createPublicContentRouter(
 
     try {
       const asset = await dependencies.getMedia(req.params.id);
-      if (!asset || asset.storageProvider !== "local") {
+
+      if (!asset) {
         res.status(404).json({ error: "Image not found." });
         return;
       }
+
+      if (asset.storageProvider === "cloudinary") {
+        res.redirect(302, asset.publicUrl);
+        return;
+      }
+
       const image = await dependencies.readImage(asset.objectKey);
       sendPublicImage(res, image, asset.mimeType);
     } catch (error) {
