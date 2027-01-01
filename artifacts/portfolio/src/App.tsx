@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { useLocation } from 'wouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -17,6 +19,34 @@ import BlogArticlePage from '@/pages/blog-article';
 import { AdminAuthProvider } from '@/components/admin/admin-auth-provider';
 
 const queryClient = new QueryClient();
+declare global {
+  interface Window {
+    dataLayer: Record<string, unknown>[];
+    gtag: (...args: unknown[]) => void;
+  }
+}
+
+function GoogleAnalytics() {
+  const [location] = useLocation();
+
+  useEffect(() => {
+    if (location.startsWith('/admin')) {
+      return;
+    }
+
+    if (typeof window.gtag !== 'function') {
+      return;
+    }
+
+    window.gtag('event', 'page_view', {
+      page_path: location + window.location.search,
+      page_location: window.location.href,
+      page_title: document.title,
+    });
+  }, [location]);
+
+  return null;
+}
 
 function PublicHome() {
   return (
@@ -69,6 +99,7 @@ function App() {
       <ThemeProvider defaultTheme="dark" storageKey="portfolio-theme">
         <TooltipProvider>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+            <GoogleAnalytics />
             <AdminAuthProvider>
               <Router />
             </AdminAuthProvider>
